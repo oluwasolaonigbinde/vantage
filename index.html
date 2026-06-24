@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vantage — Urban Attention, Measured</title>
+<meta name="description" content="Vantage — the measurable mobility advertising & attribution network for African cities." />
+
+<!-- Fonts: Clash Display (display) + Satoshi (UI) via Fontshare, IBM Plex Mono (data) via Google -->
+<link rel="preconnect" href="https://api.fontshare.com" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&f[]=satoshi@400,500,700,900&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<!-- Tailwind Play CDN -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          ink:    '#0A0B0E',
+          panel:  '#121419',
+          raised: '#1A1D25',
+          line:   '#262A33',
+          amber:  { DEFAULT: '#FFA62B', soft: '#F5B84E', deep: '#C97E12' },
+          cyan:    { DEFAULT: '#34E5D0', deep: '#16A89A' },
+          green:   { DEFAULT: '#4ADE80' },
+          coral:   { DEFAULT: '#FF5C5C' },
+          heat0:   '#0E5C63',
+          heat1:   '#3FB36B',
+          heat2:   '#FFB23E',
+          heat3:   '#FF4D6D',
+          txt:     '#EAEDF2',
+          muted:   '#8A90A0',
+        },
+        fontFamily: {
+          display: ['"Clash Display"', 'system-ui', 'sans-serif'],
+          sans:    ['Satoshi', 'system-ui', 'sans-serif'],
+          mono:    ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
+        },
+        borderRadius: { '2xl': '1rem', '3xl': '1.5rem' },
+        boxShadow: {
+          glow:      '0 0 0 1px rgba(255,166,43,.18), 0 8px 40px -8px rgba(255,166,43,.35)',
+          glowcyan:  '0 0 0 1px rgba(52,229,208,.18), 0 8px 40px -8px rgba(52,229,208,.30)',
+          panel:     '0 1px 0 0 rgba(255,255,255,.03) inset, 0 18px 50px -20px rgba(0,0,0,.7)',
+          float:     '0 24px 70px -24px rgba(0,0,0,.8)',
+        },
+      },
+    },
+  };
+</script>
+
+<!-- React 18 + Babel standalone (zero build step — opens straight in a browser) -->
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<style>
+  :root {
+    --bg: #0A0B0E; --panel: #121419; --raised: #1A1D25; --line: #262A33;
+    --amber: #FFA62B; --cyan: #34E5D0; --green: #4ADE80; --coral: #FF5C5C;
+    --txt: #EAEDF2; --muted: #8A90A0;
+  }
+  * { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--txt); font-family: Satoshi, system-ui, sans-serif; }
+  body {
+    background:
+      radial-gradient(900px 600px at 82% -8%, rgba(255,166,43,.10), transparent 60%),
+      radial-gradient(820px 560px at 8% 108%, rgba(52,229,208,.08), transparent 60%),
+      var(--bg);
+    min-height: 100vh;
+  }
+  /* fine grain overlay */
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: 9999; pointer-events: none; opacity: .035;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #2a2f3a; border-radius: 8px; border: 2px solid var(--bg); }
+  ::-webkit-scrollbar-thumb:hover { background: #3a4250; }
+
+  .font-display { font-family: "Clash Display", system-ui, sans-serif; }
+  .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+  .micro { font-family: "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .14em; font-size: 10.5px; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* glass panel */
+  .glass { background: linear-gradient(180deg, rgba(26,29,37,.72), rgba(18,20,25,.72)); border: 1px solid var(--line); backdrop-filter: blur(8px); }
+
+  /* keyframes */
+  @keyframes pulseDot { 0%,100% { transform: scale(1); opacity: 1 } 50% { transform: scale(1.35); opacity: .55 } }
+  @keyframes ringPulse { 0% { transform: scale(.6); opacity: .8 } 100% { transform: scale(2.6); opacity: 0 } }
+  @keyframes dash { to { stroke-dashoffset: 0 } }
+  @keyframes marquee { 0% { transform: translateX(0) } 100% { transform: translateX(-50%) } }
+  @keyframes radar { 0% { transform: rotate(0deg) } 100% { transform: rotate(360deg) } }
+  @keyframes floaty { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-5px) } }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: translateY(0) } }
+  @keyframes shimmer { 0% { background-position: -200% 0 } 100% { background-position: 200% 0 } }
+  @keyframes fadein { from { opacity: 0 } to { opacity: 1 } }
+
+  .rise { animation: rise .6s cubic-bezier(.22,.61,.36,1) both; }
+  .pulse-dot { animation: pulseDot 1.8s ease-in-out infinite; }
+  .live-ring { animation: ringPulse 2.4s ease-out infinite; }
+
+  /* moving vehicle along an svg path */
+  .vehicle { offset-rotate: 0deg; }
+
+  .draw { stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+  .grad-amber { background: linear-gradient(135deg, #FFA62B, #FF7A45); }
+  .text-grad-amber { background: linear-gradient(135deg,#FFD27A,#FFA62B 55%,#FF7A45); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  /* loading splash */
+  #boot { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 50; transition: opacity .5s; }
+  #boot .b-logo { font-family: "Clash Display"; font-weight: 600; font-size: 40px; letter-spacing: -.02em; }
+  #boot .b-bar { width: 180px; height: 3px; border-radius: 99px; background: #20242d; overflow: hidden; margin-top: 18px; }
+  #boot .b-bar i { display: block; height: 100%; width: 40%; background: linear-gradient(90deg, transparent, #FFA62B, transparent); animation: bootbar 1.1s ease-in-out infinite; }
+  @keyframes bootbar { 0% { transform: translateX(-120%) } 100% { transform: translateX(360%) } }
+
+  [data-clickable] { cursor: pointer; }
+</style>
+</head>
+<body>
+  <div id="boot">
+    <div style="text-align:center">
+      <div class="b-logo">Vantage<span style="color:#FFA62B">.</span></div>
+      <div class="micro" style="color:#8A90A0; margin-top:8px">URBAN ATTENTION · MEASURED</div>
+      <div class="b-bar"><i></i></div>
+    </div>
+  </div>
+  <div id="root"></div>
+
+  <!-- ============================== DEMO DATA ============================== -->
+  <script id="demo-data" type="application/json">
+{"world":{"brand":{"name":"Vantage","tagline":"Urban attention, measured.","positioning":"The measurable mobility advertising & attribution network for African cities.","vision":"Africa's mobility audience & attribution network - urban attention intelligence.","leadMarket":"Abuja, Nigeria","foundedYear":2023,"accents":{"amber":"#FFA62B","amberAlt":"#F5B84E","cyan":"#34E5D0","green":"#4ADE80","coral":"#FF5C5C"}},"currency":"NGN","networkStats":{"activeVehicles":4820,"activeVehiclesRaw":4820,"citiesLive":4,"totalImpressions":"229.6M","totalImpressionsRaw":229605331,"totalImpressions30d":"229.6M","drivers":6140,"driversRaw":6140,"advertisers":38,"advertisersRaw":38,"liveCampaigns":7,"kmCoveredToday":184200,"kmCoveredTodayRaw":184200,"avgExposureScore":71,"fraudFlags":5,"driverPayoutsMTD":"84.2M","driverPayoutsMTDRaw":84200000,"fleetUtilization":0.82,"networkUptime":0.997},"headlineKpis":[{"label":"TOTAL IMPRESSIONS","value":"229.6","unit":"M","deltaPct":12.4,"trend":"up","tinySeries":[12.1,13.4,12.9,14.2,15.1,14.8,16.3,17,16.4,18.2,19.1,20.4]},{"label":"AVG EXPOSURE SCORE","value":"71","unit":"/100","deltaPct":3.1,"trend":"up","tinySeries":[64,65,66,65,67,68,69,68,70,70,71,71]},{"label":"ACTIVE VEHICLES","value":"4,820","unit":"live","deltaPct":6.8,"trend":"up","tinySeries":[4210,4280,4340,4400,4460,4510,4560,4620,4680,4720,4780,4820]},{"label":"EST. CPM","value":"712","unit":"NGN","deltaPct":-4.2,"trend":"down","tinySeries":[760,755,748,740,735,730,726,722,720,718,715,712]},{"label":"UNIQUE REACH","value":"8.9","unit":"M","deltaPct":9.6,"trend":"up","tinySeries":[6.4,6.7,6.9,7.2,7.4,7.6,7.9,8.1,8.3,8.5,8.7,8.9]},{"label":"FRAUD FLAGS","value":"5","unit":"open","deltaPct":-28.6,"trend":"down","tinySeries":[11,10,9,9,8,8,7,7,6,6,5,5]}],"advertisers":[{"name":"MTN Nigeria","sector":"Telecom"},{"name":"Airtel Nigeria","sector":"Telecom"},{"name":"Glo Mobile","sector":"Telecom"},{"name":"PalmPay","sector":"Fintech / Payments"},{"name":"OPay","sector":"Fintech / Payments"},{"name":"Flutterwave","sector":"Fintech / Payments"},{"name":"Moniepoint","sector":"Fintech / Banking"},{"name":"Jumia","sector":"E-commerce"},{"name":"Coca-Cola","sector":"Beverages / FMCG"},{"name":"Guinness Nigeria","sector":"Beverages / Alcohol"},{"name":"Indomie (Dufil Prima)","sector":"FMCG / Foods"},{"name":"Bet9ja","sector":"Gaming / Betting"},{"name":"Access Bank","sector":"Banking"},{"name":"GTBank","sector":"Banking"},{"name":"Bolt","sector":"Mobility / Tech"},{"name":"Spotify","sector":"Media / Streaming"}],"campaigns":[{"id":"CMP-7741","name":"MTN Yello Season","advertiser":"MTN Nigeria","status":"LIVE","budget":42000000,"spend":33800000,"impressions":43333333,"reach":4120000,"cpm":780,"exposureScore":78,"startDate":"2026-05-12","endDate":"2026-07-15","cities":["Abuja","Lagos","Port Harcourt"],"creativeType":"full wrap","vehicles":840},{"id":"CMP-7752","name":"Airtel 5G SmartCONNECT","advertiser":"Airtel Nigeria","status":"LIVE","budget":28000000,"spend":22400000,"impressions":31111111,"reach":2980000,"cpm":720,"exposureScore":74,"startDate":"2026-05-20","endDate":"2026-07-20","cities":["Abuja","Lagos","Kano"],"creativeType":"full wrap","vehicles":610},{"id":"CMP-7760","name":"PalmPay Send & Win","advertiser":"PalmPay","status":"LIVE","budget":18500000,"spend":14900000,"impressions":23281250,"reach":2240000,"cpm":640,"exposureScore":69,"startDate":"2026-06-01","endDate":"2026-07-31","cities":["Abuja","Lagos"],"creativeType":"door panel","vehicles":520},{"id":"CMP-7768","name":"Jumia Tech Week","advertiser":"Jumia","status":"LIVE","budget":22000000,"spend":17600000,"impressions":25507246,"reach":2410000,"cpm":690,"exposureScore":72,"startDate":"2026-06-03","endDate":"2026-06-30","cities":["Abuja","Lagos","Port Harcourt"],"creativeType":"rear screen","vehicles":480},{"id":"CMP-7775","name":"Flutterwave Store Launch","advertiser":"Flutterwave","status":"SCHEDULED","budget":15000000,"spend":0,"impressions":0,"reach":0,"cpm":700,"exposureScore":0,"startDate":"2026-07-01","endDate":"2026-08-15","cities":["Abuja","Lagos","Kano"],"creativeType":"rear screen","vehicles":0},{"id":"CMP-7781","name":"Indomie Naija Anthem","advertiser":"Indomie (Dufil Prima)","status":"LIVE","budget":19000000,"spend":15200000,"impressions":27142857,"reach":2860000,"cpm":560,"exposureScore":75,"startDate":"2026-05-28","endDate":"2026-07-10","cities":["Abuja","Lagos"],"creativeType":"full wrap","vehicles":720},{"id":"CMP-7788","name":"Guinness Black Shines","advertiser":"Guinness Nigeria","status":"PAUSED","budget":24000000,"spend":9800000,"impressions":12098765,"reach":1180000,"cpm":810,"exposureScore":70,"startDate":"2026-05-05","endDate":"2026-07-05","cities":["Abuja","Lagos","Kano"],"creativeType":"roof topper","vehicles":300},{"id":"CMP-7793","name":"Bet9ja Matchday","advertiser":"Bet9ja","status":"LIVE","budget":16000000,"spend":13100000,"impressions":21833333,"reach":1920000,"cpm":600,"exposureScore":67,"startDate":"2026-06-08","endDate":"2026-07-28","cities":["Abuja","Lagos"],"creativeType":"rear screen","vehicles":460},{"id":"CMP-7799","name":"OPay Owealth Drive","advertiser":"OPay","status":"ENDED","budget":12000000,"spend":11850000,"impressions":18230769,"reach":1760000,"cpm":650,"exposureScore":71,"startDate":"2026-04-01","endDate":"2026-05-31","cities":["Abuja","Lagos","Port Harcourt"],"creativeType":"door panel","vehicles":410},{"id":"CMP-7805","name":"Coca-Cola Real Magic","advertiser":"Coca-Cola","status":"LIVE","budget":26000000,"spend":20300000,"impressions":27066667,"reach":2570000,"cpm":750,"exposureScore":76,"startDate":"2026-05-18","endDate":"2026-07-18","cities":["Abuja","Lagos","Kano"],"creativeType":"full wrap","vehicles":690}],"cities":[{"name":"Abuja","country":"Nigeria","currency":"NGN","vehiclesLive":1740,"impressions":87300000,"share":38.0},{"name":"Lagos","country":"Nigeria","currency":"NGN","vehiclesLive":1560,"impressions":78100000,"share":34.0},{"name":"Port Harcourt","country":"Nigeria","currency":"NGN","vehiclesLive":880,"impressions":38900000,"share":16.9},{"name":"Kano","country":"Nigeria","currency":"NGN","vehiclesLive":640,"impressions":25305331,"share":11.1}],"zones":[{"name":"Maitama","city":"Abuja","type":"target","impressionDensity":92,"avgDwellMin":12},{"name":"Central Business District","city":"Abuja","type":"target","impressionDensity":95,"avgDwellMin":15},{"name":"Asokoro","city":"Abuja","type":"target","impressionDensity":88,"avgDwellMin":11},{"name":"Wuse II","city":"Abuja","type":"target","impressionDensity":90,"avgDwellMin":13},{"name":"Garki","city":"Abuja","type":"target","impressionDensity":85,"avgDwellMin":12},{"name":"Wuse Market","city":"Abuja","type":"bonus","impressionDensity":94,"avgDwellMin":18},{"name":"Jabi","city":"Abuja","type":"bonus","impressionDensity":83,"avgDwellMin":14},{"name":"Utako","city":"Abuja","type":"bonus","impressionDensity":80,"avgDwellMin":10},{"name":"Gwarinpa","city":"Abuja","type":"bonus","impressionDensity":78,"avgDwellMin":9},{"name":"Kubwa Expressway","city":"Abuja","type":"bonus","impressionDensity":82,"avgDwellMin":16},{"name":"Nyanya / Mararaba","city":"Abuja","type":"bonus","impressionDensity":89,"avgDwellMin":21},{"name":"Lugbe","city":"Abuja","type":"bonus","impressionDensity":74,"avgDwellMin":13},{"name":"Airport Road","city":"Abuja","type":"exclusion","impressionDensity":42,"avgDwellMin":26},{"name":"Idu Industrial","city":"Abuja","type":"exclusion","impressionDensity":38,"avgDwellMin":24}],"drivers":[{"id":"DRV-1042","name":"Chukwuemeka Okafor","city":"Abuja","vehicleType":"SUV","plate":"ABC-482-KJ","status":"active","rating":4.8,"todayKm":112,"todayImpressions":41200,"todayEarnings":9800,"monthEarnings":214000,"activeCampaign":"MTN Yello Season","verification":"verified"},{"id":"DRV-1058","name":"Aisha Bello","city":"Abuja","vehicleType":"Hatchback","plate":"KUJ-771-LN","status":"active","rating":4.6,"todayKm":64,"todayImpressions":22800,"todayEarnings":5400,"monthEarnings":138000,"activeCampaign":"PalmPay Send & Win","verification":"verified"},{"id":"DRV-1073","name":"Tunde Adeyemi","city":"Abuja","vehicleType":"Sedan","plate":"ABC-209-EP","status":"active","rating":4.9,"todayKm":148,"todayImpressions":38600,"todayEarnings":11200,"monthEarnings":268000,"activeCampaign":"Coca-Cola Real Magic","verification":"verified"},{"id":"DRV-1090","name":"Ngozi Eze","city":"Abuja","vehicleType":"SUV","plate":"GWG-655-LS","status":"idle","rating":4.5,"todayKm":38,"todayImpressions":13900,"todayEarnings":3100,"monthEarnings":121000,"activeCampaign":"Indomie Naija Anthem","verification":"verified"},{"id":"DRV-1106","name":"Ibrahim Musa","city":"Abuja","vehicleType":"Crossover","plate":"ABC-018-MU","status":"active","rating":4.7,"todayKm":96,"todayImpressions":18400,"todayEarnings":6200,"monthEarnings":152000,"activeCampaign":"Jumia Tech Week","verification":"verified"},{"id":"DRV-1121","name":"Hauwa Sanusi","city":"Abuja","vehicleType":"Sedan","plate":"ABC-442-AB","status":"active","rating":4.8,"todayKm":134,"todayImpressions":35100,"todayEarnings":10400,"monthEarnings":241000,"activeCampaign":"Jumia Tech Week","verification":"verified"},{"id":"DRV-1138","name":"Babajide Ogunleye","city":"Abuja","vehicleType":"Hatchback","plate":"KUJ-330-OY","status":"offline","rating":4.2,"todayKm":0,"todayImpressions":0,"todayEarnings":0,"monthEarnings":89000,"activeCampaign":"Bet9ja Matchday","verification":"pending"},{"id":"DRV-1154","name":"Folake Adebayo","city":"Abuja","vehicleType":"SUV","plate":"BWR-907-IK","status":"active","rating":4.6,"todayKm":121,"todayImpressions":44900,"todayEarnings":10100,"monthEarnings":198000,"activeCampaign":"Airtel 5G SmartCONNECT","verification":"verified"},{"id":"DRV-1169","name":"Kelvin Nwachukwu","city":"Lagos","vehicleType":"Sedan","plate":"LND-512-VI","status":"active","rating":4.4,"todayKm":88,"todayImpressions":26700,"todayEarnings":7300,"monthEarnings":164000,"activeCampaign":"MTN Yello Season","verification":"verified"},{"id":"DRV-1185","name":"Emeka Nwosu","city":"Port Harcourt","vehicleType":"Hatchback","plate":"RSH-118-PH","status":"idle","rating":4.3,"todayKm":52,"todayImpressions":15600,"todayEarnings":3900,"monthEarnings":110000,"activeCampaign":"OPay Owealth Drive","verification":"verified"},{"id":"DRV-1201","name":"Adaeze Obi","city":"Lagos","vehicleType":"Crossover","plate":"IKJ-244-OB","status":"active","rating":4.9,"todayKm":102,"todayImpressions":19800,"todayEarnings":6800,"monthEarnings":171000,"activeCampaign":"PalmPay Send & Win","verification":"verified"},{"id":"DRV-1217","name":"Suleiman Garba","city":"Abuja","vehicleType":"SUV","plate":"ABC-689-GA","status":"active","rating":3.9,"todayKm":73,"todayImpressions":28100,"todayEarnings":6500,"monthEarnings":142000,"activeCampaign":"Guinness Black Shines","verification":"pending"}],"impressionTimeSeries":[{"label":"Jun 11","value":14200000},{"label":"Jun 12","value":15100000},{"label":"Jun 13","value":11800000},{"label":"Jun 14","value":9400000},{"label":"Jun 15","value":13900000},{"label":"Jun 16","value":16200000},{"label":"Jun 17","value":16800000},{"label":"Jun 18","value":17100000},{"label":"Jun 19","value":18400000},{"label":"Jun 20","value":13200000},{"label":"Jun 21","value":10100000},{"label":"Jun 22","value":17600000},{"label":"Jun 23","value":18900000},{"label":"Jun 24","value":19400000}],"impressionByHour":[{"hour":0,"value":1200},{"hour":1,"value":800},{"hour":2,"value":500},{"hour":3,"value":400},{"hour":4,"value":900},{"hour":5,"value":2600},{"hour":6,"value":6800},{"hour":7,"value":12400},{"hour":8,"value":14900},{"hour":9,"value":11200},{"hour":10,"value":7800},{"hour":11,"value":7100},{"hour":12,"value":8200},{"hour":13,"value":8600},{"hour":14,"value":7400},{"hour":15,"value":8100},{"hour":16,"value":10300},{"hour":17,"value":13800},{"hour":18,"value":15600},{"hour":19,"value":14100},{"hour":20,"value":9700},{"hour":21,"value":6200},{"hour":22,"value":3900},{"hour":23,"value":2100}],"impressionByRoadType":[{"type":"Expressway","pct":34,"avgExposure":68},{"type":"Arterial","pct":28,"avgExposure":74},{"type":"Market district","pct":19,"avgExposure":88},{"type":"Bridge","pct":11,"avgExposure":71},{"type":"Local","pct":8,"avgExposure":59}],"fraudCases":[{"id":"FRD-3021","driver":"Suleiman Garba (DRV-1217)","type":"route looping","severity":"high","status":"open","detail":"Vehicle repeated a 1.2km loop on Berger roundabout (Wuse) 22x in 90min - classic impression farming pattern.","flaggedAt":"2026-06-24 08:42"},{"id":"FRD-3019","driver":"Babajide Ogunleye (DRV-1138)","type":"GPS spoof","severity":"high","status":"reviewing","detail":"GPS jumped 8.4km between pings with no intermediate trail; accelerometer showed device stationary.","flaggedAt":"2026-06-23 19:05"},{"id":"FRD-3014","driver":"DRV-1402 (Port Harcourt)","type":"impossible speed","severity":"med","status":"open","detail":"Recorded 184 km/h sustained for 6min on Aba Expressway - exceeds vehicle + traffic plausibility.","flaggedAt":"2026-06-23 13:27"},{"id":"FRD-3008","driver":"DRV-1356 (Abuja)","type":"fake movement","severity":"med","status":"reviewing","detail":"Synthetic GPS pattern: perfectly uniform 40km/h with zero variance over 45min on Airport Road.","flaggedAt":"2026-06-22 17:51"},{"id":"FRD-2997","driver":"DRV-1289 (Kano)","type":"route looping","severity":"low","status":"cleared","detail":"Flagged for repetitive Zoo Road junction passes - confirmed legitimate shuttle-bus route.","flaggedAt":"2026-06-21 10:14"},{"id":"FRD-2985","driver":"DRV-1233 (Lagos)","type":"GPS spoof","severity":"low","status":"cleared","detail":"Brief signal loss in CBD underpass misread as spoof; reconciled with cell-tower triangulation.","flaggedAt":"2026-06-20 15:36"}],"payoutLedger":[{"date":"2026-06-24","driver":"Tunde Adeyemi","campaign":"Coca-Cola Real Magic","km":148,"impressions":38600,"amount":11200,"status":"processing"},{"date":"2026-06-24","driver":"Folake Adebayo","campaign":"Airtel 5G SmartCONNECT","km":121,"impressions":44900,"amount":10100,"status":"processing"},{"date":"2026-06-23","driver":"Chukwuemeka Okafor","campaign":"MTN Yello Season","km":134,"impressions":47100,"amount":11500,"status":"paid"},{"date":"2026-06-23","driver":"Hauwa Sanusi","campaign":"Jumia Tech Week","km":134,"impressions":35100,"amount":10400,"status":"paid"},{"date":"2026-06-23","driver":"Adaeze Obi","campaign":"PalmPay Send & Win","km":109,"impressions":21300,"amount":7100,"status":"paid"},{"date":"2026-06-22","driver":"Kelvin Nwachukwu","campaign":"MTN Yello Season","km":96,"impressions":28900,"amount":7800,"status":"paid"},{"date":"2026-06-22","driver":"Aisha Bello","campaign":"PalmPay Send & Win","km":71,"impressions":24600,"amount":5900,"status":"paid"},{"date":"2026-06-22","driver":"Ibrahim Musa","campaign":"Jumia Tech Week","km":104,"impressions":19200,"amount":6600,"status":"pending"},{"date":"2026-06-21","driver":"Ngozi Eze","campaign":"Indomie Naija Anthem","km":88,"impressions":31400,"amount":7400,"status":"paid"},{"date":"2026-06-21","driver":"Emeka Nwosu","campaign":"OPay Owealth Drive","km":67,"impressions":18900,"amount":4800,"status":"pending"}]},"narrative":{"heroHeadline":"Every street is now a measurable medium.","heroSub":"Vantage turns 4,820 shared-ride vehicles across Abuja, Lagos, Port Harcourt and Kano into a live, attributable out-of-home network — 229.6M impressions tracked, scored and paid out this month. Urban attention, measured.","valueProps":[{"title":"You stop buying guesses. You start buying proof.","body":"A billboard sells you a location and a hope. Vantage sells you 229.6M GPS-verified impressions, scored for exposure quality (network avg 71/100), broken down by route, road type, hour and target zone. Every Naira of spend reconciles to where, when and how well your creative was actually seen."},{"title":"Real-time attribution, down to the zone.","body":"Watch MTN Yello Season rack up 43.3M impressions and 78/100 exposure across 840 vehicles — then drill into Maitama, the Central Business District, Wuse II or Asokoro. Set target zones, exclude dead corridors like Airport Road, and pay only for the attention that lands where your buyers live."},{"title":"Fraud-proof by design — you only pay for real movement.","body":"GPS spoofing, route looping, fake movement and impossible speeds are caught automatically and pulled from billable inventory. Open fraud flags are down 28.6% to just 5 across 6,140 drivers. Static OOH can't tell you if anyone saw your board; Vantage refuses to charge you for impressions that didn't happen."},{"title":"Dynamic payouts that put your budget on the busiest streets.","body":"Drivers are paid on mileage, traffic density, target-zone time and exposure quality — 84.2M NGN paid out month-to-date. The incentive is mathematically aligned with your campaign: the platform routes paid attention toward high-density, high-dwell corridors instead of empty roads, lifting effective reach without lifting your rate card."},{"title":"Built for how African cities actually move.","body":"Sedans, SUVs and the ride-hail fleets are where the audience is — millions of eyes in traffic the billboards can't follow. Vantage is live in 4 cities, Naira-native, built for the Nigerian market, with 99.7% network uptime and 82% fleet utilization. This is OOH rebuilt for the street, not retrofitted from the highway."}],"loginCopy":{"eyebrow":"VANTAGE // URBAN ATTENTION NETWORK","headline":"Urban attention, measured.","sub":"The measurable mobility advertising & attribution network for African cities. Sign in to your command center.","primaryButton":"Enter the network","secondaryButton":"Watch the live demo","rolePickerPrompt":"Choose your view","roles":[{"label":"Advertiser","sublabel":"Plan, launch & attribute campaigns","tagline":"Buy proof, not placements."},{"label":"Driver","sublabel":"Drive, get seen, get paid","tagline":"Your route just became income."},{"label":"Admin / Ops","sublabel":"Fleet, payouts & fraud control","tagline":"Mission control for the network."}],"footnote":"Live in Abuja · Lagos · Port Harcourt · Kano"},"demoScript":[{"step":1,"screen":"Login / Splash","whatToSay":"Before I show you a single number, look at the framing. We don't call this advertising — we call it urban attention, measured. The whole pitch is on this screen: the streets your customers sit in every day are now a measurable medium. Pick the lens you want to see it through — Advertiser, Driver, or Ops.","whatToClick":"Land on the dark splash, let the live dots pulse, then click the 'Advertiser' role tile."},{"step":2,"screen":"Advertiser Network Overview","whatToSay":"This is what you'd see Monday morning. 229.6M impressions this month, up 12.4%. 4,820 vehicles live right now across four cities. Average exposure quality 71 out of 100 — and notice the estimated CPM is down to 712 Naira and falling. Every one of these tiles is a defensible number, not a media-seller's estimate.","whatToClick":"Let the KPI numbers count up and the sparklines draw in. Hover the 'TOTAL IMPRESSIONS' and 'EST. CPM' tiles to surface the 12-point trend lines."},{"step":3,"screen":"Live Map / Heatmap","whatToSay":"Here's the part no billboard can do. This is Abuja, live. Each glowing dot is a vehicle carrying creative right now. The heatmap is real impression density — deep teal is quiet, red-magenta is saturated. Watch the Central Business District and Maitama light up. You're not buying a spot on a road; you're buying presence across the whole city's attention map.","whatToClick":"Open the Live Map. Trigger the radar sweep, watch a few vehicles glide along routes, then click the Maitama and CBD zones to pop their density (92 and 95) and dwell time."},{"step":4,"screen":"Campaign Detail — MTN Yello Season","whatToSay":"Let's open a real campaign. MTN Yello Season: 42M budget, 33.8M spent, 43.3M impressions, 4.12M reach, exposure score 78, running on 840 vehicles across Abuja, Lagos and Port Harcourt. Now the question every CMO asks a billboard vendor and never gets answered — where did the attention actually happen?","whatToClick":"From the campaign list, click 'CMP-7741 / MTN Yello Season'. Scroll the impressions-over-time chart, then the by-hour curve peaking at the 8am and 6pm commutes."},{"step":5,"screen":"Attribution Breakdown — Zones & Road Type","whatToSay":"Here's your answer. 34% of impressions came from expressways, but look — market districts deliver an 88 exposure score versus 59 on local roads. That's gold dust for media planning. You can now shift budget toward high-quality attention and exclude corridors like Airport Road that trap vehicles in low-visibility traffic. This is OOH that finally optimizes.","whatToClick":"Open the 'Attribution' tab. Walk the road-type bars, then toggle a target zone on (Asokoro) and an exclusion zone off (Airport Road) to show the projected exposure lift."},{"step":6,"screen":"Driver App (mobile view)","whatToSay":"None of this works unless drivers show up — so here's their side. Tunde did 148km today, generated 38,600 impressions, and earned 11,200 Naira — paid dynamically on mileage, traffic density, time in your target zones and exposure quality. The driver's incentive is wired directly to your campaign goals. They earn more by putting your brand where your buyers are.","whatToClick":"Switch to the Driver role / mobile frame. Show DRV-1073 Tunde Adeyemi: today's km, impressions, the live earnings counter ticking, and the active campaign badge."},{"step":7,"screen":"Admin — Fraud Console","whatToSay":"This is the slide that wins the room. Every mobility network gets gamed — fake movement, GPS spoofing, drivers looping the same block to farm impressions. Watch: FRD-3021, a driver ran a 1.2km loop 22 times in 90 minutes. Caught automatically, pulled from billable inventory. We don't just detect fraud — we make sure you never pay for it. Open flags are down to five.","whatToClick":"Switch to Admin / Ops. Open the Fraud Console, click 'FRD-3021 route looping' to expand the detail, then 'FRD-3019 GPS spoof' to show the detection signature."},{"step":8,"screen":"Admin — Payout Ledger","whatToSay":"And here's the trust layer that makes the whole network durable. 84.2M Naira paid to drivers month-to-date, every payout traced to a campaign, a route, a verified impression count. Advertisers see clean attribution, drivers see fair pay, you see a fraud-screened ledger. That's a flywheel — and it's running today.","whatToClick":"Open the Payout Ledger. Scroll the line items, highlight the paid / processing / pending status chips reconciling to specific campaigns."},{"step":9,"screen":"Network Map — Four Cities","whatToSay":"Step back. This is already live in Abuja, Lagos, Port Harcourt and Kano — Abuja anchors the network with massive headroom nationwide. Same engine, one national currency, 99.7% uptime. You're not funding an experiment; you're commissioning the operating system for African mobility advertising — and getting in before everyone else does.","whatToClick":"Return to the network view, click each city pin to show its vehicle count and impression share, ending on Abuja."},{"step":10,"screen":"Back to Advertiser Overview","whatToSay":"So here's the whole story in one screen again. Measurable. Attributable. Fraud-proof. Aligned all the way down to the driver. The billboard you booked last quarter still can't tell you who saw it. We just showed you, vehicle by vehicle. The only question left is whether you want to own this network or rent it from whoever builds it next.","whatToClick":"Return to the Advertiser Network Overview hero. Let the KPIs settle, leave the live dots pulsing as you move to the close."}],"differentiators":["Measurability vs. a media kit: A billboard sells reach as a modeled guess. Vantage delivers 229.6M GPS-verified impressions scored on real exposure quality (avg 71/100), each tied to a route, road type, hour and zone — auditable, not estimated.","Real-time attribution vs. a 4-week recall study: See impressions, reach and exposure score per campaign as they happen — MTN's 43.3M impressions across 840 vehicles update live, with zone and hour breakdowns no static panel can produce.","Movement, not a fixed point: A billboard reaches one intersection. A Vantage vehicle threads Maitama, the Airport Expressway and Wuse Market in a single shift — chasing the audience through the traffic instead of waiting for it to pass.","Dynamic, goal-aligned payouts: Drivers are paid on mileage, traffic density, target-zone time and exposure quality (84.2M NGN MTD). Your budget mechanically flows toward high-attention corridors — impossible with a fixed monthly board rental.","Fraud-proofing as a billing guarantee: GPS spoofing, route looping, fake movement and impossible speeds are auto-detected and stripped from billable inventory (open flags down 28.6% to 5). You pay only for attention that provably happened — a promise static OOH can't even make.","Built for African cities, not adapted to them: Sedans, SUVs and ride-hail cars are where the audience actually sits in traffic. Live in 4 cities, Naira-native, 99.7% uptime, 82% fleet utilization — designed for this market from the ground up.","A flywheel, not a billboard contract: Clean attribution earns advertiser trust, fair pay retains drivers, fraud screening protects both — each side reinforces the network, compounding value that a one-off OOH placement never accrues."],"closingPitch":"Abuja anchors a 229.6M-impression national network, with 6,140 drivers and 38 advertisers on board — and that's at 82% fleet utilization in four cities. The measurable mobility advertising layer for African cities will get built; the only open question is who owns it. Fund this now and you don't buy a campaign — you commission the attribution network every brand on this map will be paying to use, and you do it before a competitor commissions it first."}}
+  </script>
+
+  <!-- ============================== APP ============================== -->
+  <script type="text/jsx-source" id="app-src">
+    const { useState, useEffect, useRef, useMemo, useCallback } = React;
+
+    /* ============================================================
+       DATA
+    ============================================================ */
+    const DATA = JSON.parse(document.getElementById('demo-data').textContent);
+    const W = DATA.world;
+    const NAR = DATA.narrative;
+    const NAIRA = '₦';
+
+    /* ============================================================
+       FORMAT HELPERS
+    ============================================================ */
+    const cx = (...a) => a.filter(Boolean).join(' ');
+    function abbrev(n){
+      n = Number(n)||0;
+      if (Math.abs(n) >= 1e9) return (n/1e9).toFixed(1).replace(/\.0$/,'')+'B';
+      if (Math.abs(n) >= 1e6) return (n/1e6).toFixed(1).replace(/\.0$/,'')+'M';
+      if (Math.abs(n) >= 1e3) return (n/1e3).toFixed(1).replace(/\.0$/,'')+'K';
+      return String(Math.round(n));
+    }
+    const grp = n => (Number(n)||0).toLocaleString('en-US');
+    const naira = n => NAIRA + grp(Math.round(n));
+    const nairaAbbrev = n => NAIRA + abbrev(n);
+
+    // Derived, internally-consistent series:
+    // scale the hourly profile so a day's hours sum to ~the latest daily impression total
+    const DAY_TOTAL = W.impressionTimeSeries[W.impressionTimeSeries.length-1].value;
+    const HOUR_SUM = W.impressionByHour.reduce((s,h)=>s+h.value,0);
+    const HOURLY = W.impressionByHour.map(h=>({hour:h.hour, value:Math.round(h.value/HOUR_SUM*DAY_TOTAL)}));
+    const SERIES_TOTAL = W.impressionTimeSeries.reduce((s,d)=>s+d.value,0); // 14-day sum, reconciles the hero chart
+
+    /* ============================================================
+       HOOKS
+    ============================================================ */
+    function useCountUp(target, dur=950, run=true){
+      const [v,setV]=useState(run?0:Number(target)||0);
+      useEffect(()=>{
+        if(!run){ setV(Number(target)||0); return; }
+        let raf, start; const to=Number(target)||0;
+        const step=ts=>{ if(!start)start=ts; const p=Math.min((ts-start)/dur,1); const e=1-Math.pow(1-p,3); setV(to*e); if(p<1) raf=requestAnimationFrame(step); else setV(to); };
+        raf=requestAnimationFrame(step);
+        return ()=>cancelAnimationFrame(raf);
+      },[target,run,dur]);
+      return v;
+    }
+    function useNow(active=true){
+      const [t,setT]=useState(()=>new Date());
+      useEffect(()=>{ if(!active) return; const id=setInterval(()=>setT(new Date()),1000); return ()=>clearInterval(id); },[active]);
+      return t;
+    }
+
+    /* ============================================================
+       TOASTS
+    ============================================================ */
+    const toastStore = { fns:new Set(), push(t){ this.fns.forEach(f=>f(t)); } };
+    function toast(message, kind='ok'){ toastStore.push({ id: Date.now()+Math.random(), message, kind }); }
+    function ToastHost(){
+      const [items,setItems]=useState([]);
+      useEffect(()=>{
+        const fn = t => { setItems(p=>[...p,t]); setTimeout(()=>setItems(p=>p.filter(x=>x.id!==t.id)), 2800); };
+        toastStore.fns.add(fn); return ()=>toastStore.fns.delete(fn);
+      },[]);
+      const color = k => k==='alert'?'#FF5C5C':k==='cyan'?'#34E5D0':'#4ADE80';
+      return (
+        <div style={{position:'fixed',bottom:24,left:'50%',transform:'translateX(-50%)',zIndex:120}} className="flex flex-col items-center gap-2">
+          {items.map(t=>(
+            <div key={t.id} className="rise flex items-center gap-3 px-4 py-3 rounded-xl shadow-float"
+                 style={{background:'#1A1D25',border:'1px solid #262A33'}}>
+              <span style={{width:8,height:8,borderRadius:99,background:color(t.kind),boxShadow:`0 0 12px ${color(t.kind)}`}} />
+              <span className="text-sm text-txt">{t.message}</span>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    /* ============================================================
+       PRIMITIVES
+    ============================================================ */
+    function Micro({children, className, style}){ return <div className={cx('micro text-muted',className)} style={style}>{children}</div>; }
+    function Panel({children, className, style, glow}){
+      return <div className={cx('rounded-2xl', className)} style={{background:'linear-gradient(180deg,#15171d,#121419)',border:'1px solid #262A33',boxShadow: glow?'0 0 0 1px rgba(255,166,43,.14),0 18px 50px -20px rgba(0,0,0,.7)':'0 1px 0 0 rgba(255,255,255,.03) inset, 0 18px 50px -20px rgba(0,0,0,.7)', ...style}}>{children}</div>;
+    }
+    const STATUS_STYLE = {
+      LIVE:{c:'#34E5D0',dot:true}, ACTIVE:{c:'#34E5D0',dot:true}, SCHEDULED:{c:'#8A90A0'},
+      PAUSED:{c:'#F5B84E'}, ENDED:{c:'#8A90A0'}, FLAGGED:{c:'#FF5C5C',dot:true},
+      verified:{c:'#4ADE80'}, pending:{c:'#F5B84E'}, paid:{c:'#4ADE80'}, processing:{c:'#34E5D0',dot:true}, idle:{c:'#F5B84E'}, offline:{c:'#8A90A0'},
+      open:{c:'#FF5C5C',dot:true}, reviewing:{c:'#F5B84E'}, cleared:{c:'#4ADE80'}, high:{c:'#FF5C5C'}, med:{c:'#F5B84E'}, low:{c:'#8A90A0'},
+    };
+    function Chip({label, kind, className, onClick}){
+      const s = STATUS_STYLE[label] || STATUS_STYLE[kind] || {c:'#8A90A0'};
+      const txt = String(label||'').toUpperCase();
+      return (
+        <span onClick={onClick} className={cx('micro inline-flex items-center gap-1.5 px-2 py-1 rounded-md', onClick&&'cursor-pointer', className)}
+              style={{color:s.c, background:s.c+'18', border:'1px solid '+s.c+'33', letterSpacing:'.1em'}}>
+          {s.dot && <span style={{width:6,height:6,borderRadius:99,background:s.c}} className="pulse-dot"/>}
+          {txt}
+        </span>
+      );
+    }
+    function Btn({children, kind='ghost', className, onClick, style, type}){
+      const base='inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-all px-4 py-2.5 text-sm';
+      const kinds={
+        amber:'text-ink', ghost:'text-txt', danger:'text-coral'
+      };
+      const st = kind==='amber'
+        ? {background:'linear-gradient(135deg,#FFC069,#FFA62B)',boxShadow:'0 8px 30px -8px rgba(255,166,43,.6)',...style}
+        : kind==='danger' ? {background:'rgba(255,92,92,.1)',border:'1px solid rgba(255,92,92,.3)',...style}
+        : {background:'#1A1D25',border:'1px solid #262A33',...style};
+      return <button type={type||'button'} onClick={onClick} className={cx(base,kinds[kind],'hover:brightness-110 active:scale-[.98]',className)} style={st}>{children}</button>;
+    }
+    function Avatar({name, accent='#FFA62B', size=30}){
+      const initials=(name||'?').split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase();
+      return <div className="mono flex items-center justify-center rounded-full shrink-0" style={{width:size,height:size,fontSize:size*0.36,color:accent,background:accent+'1A',border:'1px solid '+accent+'40'}}>{initials}</div>;
+    }
+
+    /* ============================================================
+       CHARTS (hand-rolled SVG)
+    ============================================================ */
+    function Sparkline({data, w=120, h=34, color='#FFA62B', fill=true, run=true}){
+      const pts = data&&data.length?data:[0,0];
+      const min=Math.min(...pts), max=Math.max(...pts), span=(max-min)||1;
+      const X=i=>(i/(pts.length-1))*w, Y=v=>h-4-((v-min)/span)*(h-8);
+      const d='M'+pts.map((v,i)=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' L');
+      const area=d+` L${w},${h} L0,${h} Z`;
+      const id='sp'+Math.round(color.charCodeAt(1))+w+h+pts.length;
+      const ref=useRef(null);
+      useEffect(()=>{ if(ref.current&&run){ const len=ref.current.getTotalLength(); ref.current.style.strokeDasharray=len; ref.current.style.strokeDashoffset=len; ref.current.getBoundingClientRect(); ref.current.style.transition='stroke-dashoffset .9s ease'; ref.current.style.strokeDashoffset='0'; } },[run]);
+      return (
+        <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} preserveAspectRatio="none">
+          <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} stopOpacity=".28"/><stop offset="1" stopColor={color} stopOpacity="0"/></linearGradient></defs>
+          {fill && <path d={area} fill={`url(#${id})`} />}
+          <path ref={ref} d={d} fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+          <circle cx={X(pts.length-1)} cy={Y(pts[pts.length-1])} r="2.6" fill={color}/>
+        </svg>
+      );
+    }
+
+    function AreaChart({data, height=240, accent='#FFA62B', valueKey='value', labelKey='label', fmt=abbrev}){
+      const wrapRef=useRef(null); const [w,setW]=useState(720);
+      useEffect(()=>{ const el=wrapRef.current; if(!el) return; const ro=new ResizeObserver(e=>setW(e[0].contentRect.width)); ro.observe(el); return ()=>ro.disconnect(); },[]);
+      const [hover,setHover]=useState(null);
+      const pad={l:46,r:14,t:16,b:26};
+      const iw=w-pad.l-pad.r, ih=height-pad.t-pad.b;
+      const vals=data.map(d=>d[valueKey]);
+      const max=Math.max(...vals)*1.12, min=0;
+      const X=i=>pad.l+(i/(data.length-1))*iw, Y=v=>pad.t+ih-((v-min)/(max-min||1))*ih;
+      const line='M'+data.map((d,i)=>`${X(i).toFixed(1)},${Y(d[valueKey]).toFixed(1)}`).join(' L');
+      const area=line+` L${X(data.length-1)},${pad.t+ih} L${X(0)},${pad.t+ih} Z`;
+      const pathRef=useRef(null);
+      useEffect(()=>{ const p=pathRef.current; if(!p) return; const len=p.getTotalLength(); p.style.strokeDasharray=len; p.style.strokeDashoffset=len; p.getBoundingClientRect(); p.style.transition='stroke-dashoffset 1.1s cubic-bezier(.22,.61,.36,1)'; p.style.strokeDashoffset='0'; },[w,data]);
+      const ticks=4;
+      const onMove=e=>{ const r=e.currentTarget.getBoundingClientRect(); const x=e.clientX-r.left; let i=Math.round(((x-pad.l)/iw)*(data.length-1)); i=Math.max(0,Math.min(data.length-1,i)); setHover(i); };
+      return (
+        <div ref={wrapRef} className="relative w-full">
+          <svg viewBox={`0 0 ${w} ${height}`} width="100%" height={height} onMouseMove={onMove} onMouseLeave={()=>setHover(null)}>
+            <defs><linearGradient id="areaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={accent} stopOpacity=".34"/><stop offset="1" stopColor={accent} stopOpacity="0"/></linearGradient></defs>
+            {Array.from({length:ticks+1}).map((_,i)=>{ const v=max-(i/ticks)*(max-min); const y=pad.t+(i/ticks)*ih; return (
+              <g key={i}><line x1={pad.l} y1={y} x2={w-pad.r} y2={y} stroke="#1d2129" strokeWidth="1"/><text x={pad.l-8} y={y+3} textAnchor="end" className="mono" fontSize="9" fill="#5a6071">{fmt(v)}</text></g>
+            ); })}
+            <path d={area} fill="url(#areaG)"/>
+            <path ref={pathRef} d={line} fill="none" stroke={accent} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/>
+            {data.map((d,i)=>(i%2===0||i===data.length-1)&&<text key={i} x={X(i)} y={height-8} textAnchor="middle" className="mono" fontSize="9" fill="#5a6071">{String(d[labelKey]).replace(/^.. /,'')}</text>)}
+            {hover!=null && (<g>
+              <line x1={X(hover)} y1={pad.t} x2={X(hover)} y2={pad.t+ih} stroke={accent} strokeWidth="1" strokeDasharray="3 3" opacity=".6"/>
+              <circle cx={X(hover)} cy={Y(data[hover][valueKey])} r="4.5" fill={accent} stroke="#0A0B0E" strokeWidth="2"/>
+            </g>)}
+            <circle cx={X(data.length-1)} cy={Y(data[data.length-1][valueKey])} r="4" fill={accent}/>
+            <circle cx={X(data.length-1)} cy={Y(data[data.length-1][valueKey])} r="4" fill="none" stroke={accent} className="live-ring"/>
+          </svg>
+          {hover!=null && (
+            <div className="absolute pointer-events-none rounded-lg px-3 py-2" style={{left:Math.min(X(hover)+10,w-150),top:pad.t,background:'#1A1D25',border:'1px solid #262A33',boxShadow:'0 12px 30px -10px #000'}}>
+              <div className="micro text-muted">{data[hover][labelKey]}</div>
+              <div className="mono text-txt text-sm mt-0.5">{fmt(data[hover][valueKey])} <span className="text-muted">impressions</span></div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function BarChart({data, height=180, valueKey='value', labelKey='hour', accent='#FFA62B', peakIdx=[], fmt=grp, unit='impressions'}){
+      const wrapRef=useRef(null); const [w,setW]=useState(560);
+      useEffect(()=>{ const el=wrapRef.current; if(!el) return; const ro=new ResizeObserver(e=>setW(e[0].contentRect.width)); ro.observe(el); return ()=>ro.disconnect(); },[]);
+      const [hi,setHi]=useState(null);
+      const pad={l:8,r:8,t:14,b:22}; const iw=w-pad.l-pad.r, ih=height-pad.t-pad.b;
+      const max=Math.max(...data.map(d=>d[valueKey]))*1.05;
+      const bw=iw/data.length; const bar=bw*0.62;
+      return (
+        <div ref={wrapRef} className="relative w-full">
+          <svg viewBox={`0 0 ${w} ${height}`} width="100%" height={height}>
+            <defs><linearGradient id="barG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={accent}/><stop offset="1" stopColor={accent} stopOpacity=".35"/></linearGradient></defs>
+            {data.map((d,i)=>{ const hgt=((d[valueKey]/max)*ih)||0; const x=pad.l+i*bw+(bw-bar)/2; const y=pad.t+ih-hgt; const peak=peakIdx.includes(i);
+              return (<g key={i} onMouseEnter={()=>setHi(i)} onMouseLeave={()=>setHi(null)} style={{cursor:'pointer'}}>
+                <rect x={x} y={y} width={bar} height={hgt} rx="2.5" fill={hi===i?'#FFD27A':'url(#barG)'} style={{transition:'y .3s, height .3s'}}/>
+                {peak && <rect x={x} y={y-3} width={bar} height="2.5" rx="1" fill="#34E5D0"/>}
+                {(typeof d[labelKey]==='number'? d[labelKey]%6===0 : i%3===0) && <text x={x+bar/2} y={height-7} textAnchor="middle" className="mono" fontSize="8.5" fill="#5a6071">{typeof d[labelKey]==='number'?String(d[labelKey]).padStart(2,'0'):d[labelKey]}</text>}
+              </g>); })}
+          </svg>
+          {hi!=null && <div className="absolute pointer-events-none rounded-lg px-2.5 py-1.5 text-center" style={{left:Math.min(pad.l+hi*bw,w-110),top:0,background:'#1A1D25',border:'1px solid #262A33'}}>
+            <div className="mono text-txt text-xs">{typeof data[hi][labelKey]==='number'?String(data[hi][labelKey]).padStart(2,'0')+':00':data[hi][labelKey]}</div>
+            <div className="mono text-amber text-xs">{fmt(data[hi][valueKey])}</div>
+          </div>}
+        </div>
+      );
+    }
+
+    function Donut({segments, size=170, thickness=22, centerTop, centerBot, onHover}){
+      const total=segments.reduce((s,x)=>s+x.value,0);
+      const r=(size-thickness)/2, C=2*Math.PI*r, cx0=size/2;
+      let acc=0; const [hi,setHi]=useState(null);
+      return (
+        <div className="relative" style={{width:size,height:size}}>
+          <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} style={{transform:'rotate(-90deg)'}}>
+            <circle cx={cx0} cy={cx0} r={r} fill="none" stroke="#1d2129" strokeWidth={thickness}/>
+            {segments.map((s,i)=>{ const frac=s.value/total; const dash=frac*C; const off=acc*C; acc+=frac;
+              return <circle key={i} cx={cx0} cy={cx0} r={r} fill="none" stroke={s.color} strokeWidth={hi===i?thickness+4:thickness}
+                strokeDasharray={`${dash} ${C-dash}`} strokeDashoffset={-off} opacity={hi==null||hi===i?1:.4}
+                onMouseEnter={()=>{setHi(i);onHover&&onHover(s);}} onMouseLeave={()=>{setHi(null);onHover&&onHover(null);}}
+                style={{cursor:'pointer',transition:'opacity .2s, stroke-width .2s'}}/>; })}
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+            <div className="font-display text-txt" style={{fontSize:22,fontWeight:600}}>{hi!=null?segments[hi].centerTop:centerTop}</div>
+            <div className="micro text-muted mt-0.5">{hi!=null?segments[hi].centerBot:centerBot}</div>
+          </div>
+        </div>
+      );
+    }
+
+    function Gauge({value, max=100, size=150, label, sub, color}){
+      const v=useCountUp(value, 1100);
+      const r=size/2-12, cx0=size/2, cy0=size/2+6;
+      const startA=Math.PI, frac=Math.min(v/max,1);
+      const arc=(frac)=>{ const a=startA+frac*Math.PI; return `${cx0+r*Math.cos(a)},${cy0+r*Math.sin(a)}`; };
+      const big=frac>0.5?1:0;
+      const col = color || (value>=75?'#4ADE80':value>=70?'#FFA62B':'#FF8A5C');
+      return (
+        <div className="relative flex flex-col items-center" style={{width:size}}>
+          <svg viewBox={`0 0 ${size} ${size*0.66}`} width={size} height={size*0.66}>
+            <path d={`M ${cx0-r},${cy0} A ${r} ${r} 0 0 1 ${cx0+r},${cy0}`} fill="none" stroke="#1d2129" strokeWidth="10" strokeLinecap="round"/>
+            <path d={`M ${cx0-r},${cy0} A ${r} ${r} 0 ${big} 1 ${arc(frac)}`} fill="none" stroke={col} strokeWidth="10" strokeLinecap="round" style={{filter:`drop-shadow(0 0 6px ${col}88)`}}/>
+          </svg>
+          <div className="absolute" style={{top:size*0.22, textAlign:'center'}}>
+            <div className="font-display" style={{fontSize:30,fontWeight:600,color:col}}>{Math.round(v)}<span className="text-muted" style={{fontSize:13}}>/{max}</span></div>
+          </div>
+          {label && <div className="micro text-muted mt-1">{label}</div>}
+          {sub && <div className="text-xs text-muted mt-0.5">{sub}</div>}
+        </div>
+      );
+    }
+
+    const HEAT=['#0E5C63','#3FB36B','#FFB23E','#FF4D6D'];
+    function heatColor(t){ // t 0..1
+      t=Math.max(0,Math.min(1,t)); const seg=t*3, i=Math.floor(seg), f=seg-i;
+      const lerp=(a,b)=>{ const pa=parseInt(a.slice(1),16),pb=parseInt(b.slice(1),16);
+        const r=Math.round(((pa>>16)&255)+(((pb>>16)&255)-((pa>>16)&255))*f);
+        const g=Math.round(((pa>>8)&255)+(((pb>>8)&255)-((pa>>8)&255))*f);
+        const bl=Math.round((pa&255)+((pb&255)-(pa&255))*f);
+        return `rgb(${r},${g},${bl})`; };
+      return lerp(HEAT[Math.min(i,2)],HEAT[Math.min(i+1,3)]);
+    }
+    function HeatRamp({w=180, labels=['LOW','HIGH']}){
+      return <div>
+        <div style={{height:8,borderRadius:99,width:w,background:`linear-gradient(90deg,${HEAT[0]},${HEAT[1]},${HEAT[2]},${HEAT[3]})`}}/>
+        <div className="flex justify-between mt-1" style={{width:w}}><Micro>{labels[0]}</Micro><Micro>{labels[1]}</Micro></div>
+      </div>;
+    }
+
+    function HBars({rows, max, accent}){ // rows: {label, value, sub, color}
+      const mx=max||Math.max(...rows.map(r=>r.value));
+      return <div className="flex flex-col gap-2.5">
+        {rows.map((r,i)=>(
+          <div key={i} className="flex items-center gap-3">
+            <div className="text-sm text-txt w-40 truncate shrink-0">{r.label}</div>
+            <div className="flex-1 h-2.5 rounded-full overflow-hidden" style={{background:'#1d2129'}}>
+              <div style={{width:`${(r.value/mx)*100}%`,height:'100%',background:r.color||accent||'#FFA62B',borderRadius:99,transition:'width .8s cubic-bezier(.22,.61,.36,1)'}}/>
+            </div>
+            <div className="mono text-xs text-muted w-12 text-right shrink-0">{r.sub??r.value}</div>
+          </div>
+        ))}
+      </div>;
+    }
+
+    /* ============================================================
+       VEHICLE ART (SVG) — for creative previews
+    ============================================================ */
+    function VehicleArt({type='Sedan', wrap='#FFA62B', label='', w=240}){
+      const h=w*0.56;
+      const wheel=(cx,cy,r)=>(<g><circle cx={cx} cy={cy} r={r} fill="#15171d" stroke="#3a4250" strokeWidth="4"/><circle cx={cx} cy={cy} r={r*0.34} fill="#3a4250"/></g>);
+      const body = {
+        Sedan: <g><path d="M16 92 q8 -30 50 -36 q42 -8 80 6 q26 9 58 30 q14 9 14 0 V92 Z" fill={wrap}/><rect x="14" y="84" width="212" height="14" rx="7" fill={wrap}/><path d="M72 56 q36 -8 72 5 l10 22 H68 Z" fill="#0A0B0E" opacity=".22"/>{wheel(70,104,17)}{wheel(182,104,17)}</g>,
+        SUV: <g><path d="M22 96 V58 q0 -16 20 -18 l116 0 q26 1 42 22 l20 26 q4 6 4 8 V96 Z" fill={wrap}/><path d="M50 48 h66 v24 H46 Z" fill="#0A0B0E" opacity=".22"/><path d="M124 48 q28 1 44 22 l-44 2 Z" fill="#0A0B0E" opacity=".22"/>{wheel(72,100,19)}{wheel(186,100,19)}</g>,
+        Hatchback: <g><path d="M26 92 q8 -32 48 -38 q40 -7 70 5 q22 9 30 33 q3 9 3 0 V92 Z" fill={wrap}/><rect x="24" y="84" width="184" height="13" rx="7" fill={wrap}/><path d="M74 56 q32 -7 60 4 l8 22 H70 Z" fill="#0A0B0E" opacity=".22"/>{wheel(74,102,16)}{wheel(170,102,16)}</g>,
+        Crossover: <g><path d="M22 94 V64 q2 -16 22 -18 l112 0 q26 1 44 22 l16 24 q2 4 2 6 V94 Z" fill={wrap}/><path d="M52 52 h64 v22 H48 Z" fill="#0A0B0E" opacity=".22"/><path d="M124 52 q26 1 42 20 l-42 2 Z" fill="#0A0B0E" opacity=".22"/>{wheel(72,102,18)}{wheel(184,102,18)}</g>,
+      };
+      return (
+        <svg viewBox="0 0 240 134" width={w} height={h}>
+          {body[type]||body.Sedan}
+          {label && <text x="118" y="80" textAnchor="middle" className="mono" fontSize="15" fontWeight="600" fill="#0A0B0E">{label}</text>}
+        </svg>
+      );
+    }
+
+    /* ============================================================
+       LAGOS MAP — roads, lagoon, zones, heatmap, vehicles, radar
+    ============================================================ */
+    const VBW=1000, VBH=620;
+    const JABI_LAKE='M 250,170 C 322,150 374,196 360,250 C 350,300 286,322 232,304 C 182,288 168,196 250,170 Z';
+    const ASO_ROCK='M 700,205 L 726,118 L 750,150 L 772,104 L 800,205 Z';
+    const ROADS=[
+      {id:'tmb',type:'bridge',pts:[[300,200],[430,265],[560,335],[700,410],[820,470]]},
+      {id:'lie',type:'expressway',pts:[[120,90],[320,118],[540,108],[760,128],[968,118]]},
+      {id:'iko',type:'arterial',pts:[[270,560],[300,420],[332,300],[360,170]]},
+      {id:'apx',type:'expressway',pts:[[150,510],[260,400],[332,300],[430,205]]},
+      {id:'fnw',type:'arterial',pts:[[360,560],[420,440],[472,318],[520,220]]},
+      {id:'lek',type:'expressway',pts:[[660,632],[770,556],[864,520],[968,536]]},
+      {id:'wav',type:'arterial',pts:[[430,560],[520,470],[630,432],[742,452]]},
+      {id:'vir',type:'local',pts:[[706,520],[786,500],[842,520],[806,560],[720,540],[706,520]]},
+    ];
+    function buildPath(pts){ let seg=[],total=0; for(let i=1;i<pts.length;i++){const dx=pts[i][0]-pts[i-1][0],dy=pts[i][1]-pts[i-1][1];const len=Math.hypot(dx,dy);seg.push({a:pts[i-1],b:pts[i],len,acc:total});total+=len;} return {pts,seg,total}; }
+    const ROADP=Object.fromEntries(ROADS.map(r=>[r.id,buildPath(r.pts)]));
+    function pointAt(P,t){ t=((t%1)+1)%1; let d=t*P.total; for(const s of P.seg){ if(d<=s.len){ const r=s.len?d/s.len:0; return {x:s.a[0]+(s.b[0]-s.a[0])*r, y:s.a[1]+(s.b[1]-s.a[1])*r}; } d-=s.len; } const last=P.seg[P.seg.length-1]; return {x:last.b[0],y:last.b[1]}; }
+    const polyD=pts=>'M'+pts.map(p=>p.join(',')).join(' L');
+    const ZONE_XY={
+      'Maitama':[540,150],'Central Business District':[600,300],'Asokoro':[722,288],'Wuse II':[440,238],
+      'Garki':[540,402],'Wuse Market':[400,300],'Jabi':[320,210],'Utako':[378,172],
+      'Gwarinpa':[258,92],'Kubwa Expressway':[150,70],'Nyanya / Mararaba':[862,360],'Lugbe':[420,520],
+      'Airport Road':[300,540],'Idu Industrial':[200,360],
+    };
+    const ZTYPE_COLOR={target:'#FFA62B',bonus:'#34E5D0',exclusion:'#FF5C5C'};
+    // assign lead-city (Abuja) drivers to roads
+    const LEAD_DRIVERS=W.drivers.filter(d=>d.city==='Abuja');
+    const VEH=LEAD_DRIVERS.map((d,i)=>({d, road:ROADS[i%ROADS.length].id, phase:(i*0.137)%1, speed:(d.status==='active'?0.018:d.status==='idle'?0.004:0)+ (i%3)*0.002, dir:1}));
+    const VST_COLOR={active:'#34E5D0',idle:'#FFA62B',offline:'#5a6071'};
+
+    function CityMap({interactive=false, showHeatmap=true, showZones=true, showVehicles=true, showTrips=false, timeHour=18, campaignFilter=null, vehicleTypes=null, selectedId=null, onSelect, className, height}){
+      const vehRefs=useRef({}); const trailRefs=useRef({}); const histRef=useRef({}); const rafRef=useRef();
+      const hourFactor = useMemo(()=>{ const vals=W.impressionByHour.map(h=>h.value); const mx=Math.max(...vals); return (W.impressionByHour.find(h=>h.hour===timeHour)?.value||mx)/mx; },[timeHour]);
+      useEffect(()=>{
+        let prev;
+        const loop=ts=>{
+          if(!prev)prev=ts; const dt=(ts-prev)/1000; prev=ts;
+          VEH.forEach(v=>{
+            const node=vehRefs.current[v.d.id]; if(!node) return;
+            if(v.speed>0){ v.phase=(v.phase+v.speed*dt*1)%1; }
+            const p=pointAt(ROADP[v.road], v.phase);
+            node.setAttribute('transform',`translate(${p.x.toFixed(1)},${p.y.toFixed(1)})`);
+            if(showTrips){ const h=histRef.current[v.d.id]||(histRef.current[v.d.id]=[]); h.push([p.x,p.y]); if(h.length>10)h.shift(); const tr=trailRefs.current[v.d.id]; if(tr) tr.setAttribute('points', h.map(q=>q.join(',')).join(' ')); }
+          });
+          rafRef.current=requestAnimationFrame(loop);
+        };
+        rafRef.current=requestAnimationFrame(loop);
+        return ()=>cancelAnimationFrame(rafRef.current);
+      },[showTrips]);
+      const zones=W.zones.filter(z=>z.city==='Abuja'&&ZONE_XY[z.name]);
+      const visibleVeh=VEH.filter(v=>{
+        if(vehicleTypes&&!vehicleTypes.includes(v.d.vehicleType)) return false;
+        if(v.d.status==='offline'&&!interactive) return false;
+        return true;
+      });
+      return (
+        <svg viewBox={`0 0 ${VBW} ${VBH}`} width="100%" height={height||'100%'} className={className} preserveAspectRatio="xMidYMid slice"
+             style={{display:'block', background:'radial-gradient(120% 120% at 70% 20%, #0c0f15, #08090c)'}}>
+          <defs>
+            <radialGradient id="lagoonG" cx="60%" cy="40%" r="80%"><stop offset="0" stopColor="#0E5C63" stopOpacity=".5"/><stop offset="1" stopColor="#0a3438" stopOpacity=".8"/></radialGradient>
+            <filter id="blurH" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
+            <radialGradient id="vGlow"><stop offset="0" stopColor="#fff" stopOpacity=".9"/><stop offset="1" stopColor="#fff" stopOpacity="0"/></radialGradient>
+            <linearGradient id="radarG"><stop offset="0" stopColor="#FFA62B" stopOpacity="0"/><stop offset="1" stopColor="#FFA62B" stopOpacity=".4"/></linearGradient>
+          </defs>
+          {/* grid */}
+          <g opacity=".5">{Array.from({length:Math.floor(VBW/50)}).map((_,i)=><line key={'v'+i} x1={i*50} y1="0" x2={i*50} y2={VBH} stroke="#15181f" strokeWidth="1"/>)}
+          {Array.from({length:Math.floor(VBH/50)}).map((_,i)=><line key={'h'+i} x1="0" y1={i*50} x2={VBW} y2={i*50} stroke="#15181f" strokeWidth="1"/>)}</g>
+          {/* Jabi Lake + Aso Rock landmark */}
+          <path d={JABI_LAKE} fill="url(#lagoonG)"/>
+          <path d={JABI_LAKE} fill="none" stroke="#0E5C63" strokeOpacity=".5" strokeWidth="1.5"/>
+          <text x="296" y="242" textAnchor="middle" className="mono" fontSize="9" fill="#34E5D0" opacity=".55">JABI LAKE</text>
+          <path d={ASO_ROCK} fill="#1a1d25" stroke="#3a4250" strokeWidth="1.5"/>
+          <text x="750" y="222" textAnchor="middle" className="mono" fontSize="9" fill="#8A90A0" opacity=".7">ASO ROCK</text>
+          {/* heatmap */}
+          {showHeatmap && <g filter="url(#blurH)" opacity=".8">
+            {zones.map((z,i)=>{ const [x,y]=ZONE_XY[z.name]; const t=(z.impressionDensity/100)*hourFactor; const rr=26+ (z.impressionDensity/100)*46*hourFactor;
+              return <circle key={i} cx={x} cy={y} r={rr} fill={heatColor(t)} opacity={0.25+0.5*t}><animate attributeName="r" values={`${rr*0.94};${rr*1.06};${rr*0.94}`} dur="4s" repeatCount="indefinite"/></circle>; })}
+          </g>}
+          {/* roads */}
+          <g>{ROADS.map(r=>(<path key={r.id} d={polyD(r.pts)} fill="none" stroke={r.type==='bridge'?'#3a4250':'#23272f'} strokeWidth={r.type==='expressway'?5:r.type==='bridge'?4.5:3} strokeLinecap="round" strokeLinejoin="round" opacity={r.type==='local'?.7:1}/>))}
+          {ROADS.filter(r=>r.type==='bridge').map(r=>(<path key={r.id+'g'} d={polyD(r.pts)} fill="none" stroke="#FFA62B" strokeWidth="1" strokeDasharray="2 9" opacity=".5"/>))}</g>
+          {/* zones */}
+          {showZones && <g>{zones.map((z,i)=>{ const [x,y]=ZONE_XY[z.name]; const c=ZTYPE_COLOR[z.type];
+            return <g key={i} className="zone-g" style={{cursor:interactive?'pointer':'default'}}>
+              <circle cx={x} cy={y} r="15" fill={c+'22'} stroke={c} strokeWidth="1.4" strokeDasharray={z.type==='exclusion'?'3 3':'none'}/>
+              {z.type==='target' && <circle cx={x} cy={y} r="15" fill="none" stroke={c} strokeWidth="1.4" opacity=".5"><animate attributeName="r" values="15;26;15" dur="3s" repeatCount="indefinite"/><animate attributeName="opacity" values=".5;0;.5" dur="3s" repeatCount="indefinite"/></circle>}
+              <text x={x} y={y-22} textAnchor="middle" className="mono" fontSize="10" fill={c} opacity=".92">{z.name.split(' ')[0]}</text>
+            </g>; })}</g>}
+          {/* radar sweep */}
+          <g style={{transformOrigin:'560px 335px'}}><g><animateTransform attributeName="transform" type="rotate" from="0 560 335" to="360 560 335" dur="9s" repeatCount="indefinite"/>
+            <path d="M560,335 L560,55 A280,280 0 0,1 760,135 Z" fill="url(#radarG)" opacity=".5"/></g></g>
+          {/* vehicle trails */}
+          {showTrips && <g>{visibleVeh.map(v=>(<polyline key={'t'+v.d.id} ref={el=>trailRefs.current[v.d.id]=el} fill="none" stroke={VST_COLOR[v.d.status]} strokeWidth="2" strokeOpacity=".35" strokeLinecap="round"/>))}</g>}
+          {/* vehicles */}
+          {showVehicles && <g>{visibleVeh.map(v=>{ const dim = campaignFilter && v.d.activeCampaign!==campaignFilter; const sel=selectedId===v.d.id; const c=VST_COLOR[v.d.status];
+            return <g key={v.d.id} ref={el=>vehRefs.current[v.d.id]=el} opacity={dim?0.22:1} style={{cursor:interactive?'pointer':'default'}}
+                      onClick={interactive?()=>onSelect&&onSelect(v.d):undefined}>
+              {sel && <circle r="16" fill="none" stroke="#FFA62B" strokeWidth="2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="6s" repeatCount="indefinite"/></circle>}
+              <circle r="11" fill={c} opacity=".18" className="pulse-dot"/>
+              <circle r="4.5" fill={c} stroke="#0A0B0E" strokeWidth="1.5" style={{filter:`drop-shadow(0 0 5px ${c})`}}/>
+            </g>; })}</g>}
+        </svg>
+      );
+    }
+
+    /* ============================================================
+       LOGIN / SPLASH
+    ============================================================ */
+    function LoginSplash({onEnter, onDemo}){
+      const lc=NAR.loginCopy;
+      const roleKey=['advertiser','driver','admin'];
+      return (
+        <div className="min-h-screen flex flex-col items-center justify-center px-6 relative overflow-hidden">
+          <div className="absolute inset-0 opacity-40 pointer-events-none"><CityMap showHeatmap showZones={false} showVehicles showTrips/></div>
+          <div className="absolute inset-0 pointer-events-none" style={{background:'radial-gradient(120% 90% at 50% 30%, transparent, #0A0B0E 75%)'}}/>
+          <div className="relative w-full max-w-3xl text-center rise">
+            <Micro className="justify-center" style={{color:'#FFA62B',letterSpacing:'.28em'}}>{lc.eyebrow}</Micro>
+            <h1 className="font-display mt-6" style={{fontSize:'clamp(40px,7vw,76px)',fontWeight:600,lineHeight:1.02,letterSpacing:'-.02em'}}>
+              {NAR.heroHeadline.split('measurable')[0]}<span className="text-grad-amber">measurable</span>{NAR.heroHeadline.split('measurable')[1]}
+            </h1>
+            <p className="text-muted mt-6 mx-auto" style={{maxWidth:620,fontSize:17,lineHeight:1.6}}>{lc.sub}</p>
+            <div className="mt-9">
+              <Micro className="justify-center mb-4">{lc.rolePickerPrompt}</Micro>
+              <div className="grid sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
+                {lc.roles.map((r,i)=>(
+                  <button key={i} onClick={()=>onEnter(roleKey[i])}
+                    className="group text-left rounded-2xl p-5 transition-all hover:-translate-y-1"
+                    style={{background:'linear-gradient(180deg,#15171d,#101217)',border:'1px solid #262A33'}}
+                    onMouseEnter={e=>e.currentTarget.style.borderColor='#FFA62B'} onMouseLeave={e=>e.currentTarget.style.borderColor='#262A33'}>
+                    <div className="flex items-center justify-between">
+                      <div className="font-display text-txt" style={{fontSize:18,fontWeight:600}}>{r.label}</div>
+                      <span className="text-amber opacity-0 group-hover:opacity-100 transition">→</span>
+                    </div>
+                    <div className="text-xs text-muted mt-1">{r.sublabel}</div>
+                    <div className="micro mt-3" style={{color:'#34E5D0'}}>{r.tagline}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="mt-8 flex items-center justify-center gap-3">
+              <Btn kind="amber" onClick={()=>onEnter('advertiser')}>{lc.primaryButton}</Btn>
+              <Btn kind="ghost" onClick={onDemo}>▶ {lc.secondaryButton}</Btn>
+            </div>
+            <Micro className="justify-center mt-8" style={{opacity:.7}}>{lc.footnote}</Micro>
+          </div>
+        </div>
+      );
+    }
+
+    /* ============================================================
+       SHARED: KPI strip card
+    ============================================================ */
+    function KpiCard({kpi, onClick, accent='#FFA62B'}){
+      const isNaira = kpi.unit==='NGN';
+      const num = parseFloat(String(kpi.value).replace(/,/g,''));
+      const v=useCountUp(num, 950);
+      const display = String(kpi.value).includes(',') ? grp(Math.round(v)) : (num>=100? Math.round(v): v.toFixed(1).replace(/\.0$/,''));
+      const up=kpi.trend==='up'; const goodDown=['EST. CPM','FRAUD FLAGS'].includes(kpi.label);
+      const deltaGood = goodDown ? !up : up;
+      return (
+        <div onClick={onClick} className={cx('rounded-2xl p-4 transition-all', onClick&&'cursor-pointer hover:-translate-y-0.5')}
+             style={{background:'linear-gradient(180deg,#15171d,#121419)',border:'1px solid #262A33'}}
+             onMouseEnter={e=>e.currentTarget.style.borderColor=accent+'66'} onMouseLeave={e=>e.currentTarget.style.borderColor='#262A33'}>
+          <Micro>{kpi.label}</Micro>
+          <div className="flex items-end gap-1 mt-2">
+            <span className="font-display tnum" style={{fontSize:26,fontWeight:600,color:'#EAEDF2'}}>{isNaira&&NAIRA}{display}</span>
+            <span className="text-muted mb-1" style={{fontSize:11}}>{kpi.unit}</span>
+          </div>
+          <div className="flex items-center justify-between mt-2">
+            <span className="mono" style={{fontSize:11,color:deltaGood?'#4ADE80':'#FF8A5C'}}>{up?'▲':'▼'} {Math.abs(kpi.deltaPct)}%</span>
+            <div style={{width:74,height:24}}><Sparkline data={kpi.tinySeries} w={74} h={24} color={deltaGood?'#4ADE80':accent} fill={false}/></div>
+          </div>
+        </div>
+      );
+    }
+
+    /* ============================================================
+       ADVERTISER — OVERVIEW
+    ============================================================ */
+    const ACTIVITY=[
+      {t:'2m', kind:'cyan', text:'Coca-Cola Real Magic crossed 27M impressions', go:['campaign','CMP-7805']},
+      {t:'8m', kind:'ok', text:'Payout '+naira(11200)+' processed to Tunde Adeyemi', go:['payouts']},
+      {t:'14m', kind:'alert', text:'Fraud flag FRD-3021 · route looping · Suleiman Garba', go:['fraud']},
+      {t:'31m', kind:'cyan', text:'MTN Yello Season added 40 vehicles in the Central Business District', go:['campaign','CMP-7741']},
+      {t:'47m', kind:'ok', text:'Driver Adaeze Obi (DRV-1201) verified & live', go:['fleet']},
+      {t:'1h', kind:'cyan', text:'Jumia Tech Week exposure score rose to 72/100', go:['campaign','CMP-7768']},
+      {t:'2h', kind:'ok', text:'PalmPay Send & Win reached 2.24M unique users', go:['campaign','CMP-7760']},
+    ];
+    function OverviewView({onNav, advertiser}){
+      const top=[...W.campaigns].filter(c=>c.impressions>0).sort((a,b)=>b.impressions-a.impressions).slice(0,4);
+      const [range,setRange]=useState('14D');
+      const cityseg=W.cities.map((c,i)=>({label:c.name,value:c.share,color:['#FFA62B','#34E5D0','#4ADE80','#8A90A0'][i],centerTop:abbrev(c.impressions),centerBot:c.name+' · '+c.share+'%'}));
+      return (
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 pb-16">
+          {/* header row */}
+          <div className="flex items-end justify-between mt-6 flex-wrap gap-3">
+            <div>
+              <h1 className="font-display" style={{fontSize:'clamp(22px,6vw,28px)',fontWeight:600}}>Good evening, {advertiser}</h1>
+              <Micro className="mt-1">ABUJA NETWORK OVERVIEW · LIVE</Micro>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex rounded-xl overflow-hidden" style={{border:'1px solid #262A33'}}>
+                {['TODAY','7D','14D','30D'].map(r=>(
+                  <button key={r} onClick={()=>setRange(r)} className={cx('micro px-3 py-2 transition', range===r?'text-ink':'text-muted')}
+                          style={{background:range===r?'#FFA62B':'transparent'}}>{r}</button>
+                ))}
+              </div>
+              <Btn kind="ghost" onClick={()=>{toast('Preparing '+range+' report…','cyan');setTimeout(()=>toast('Report ready'),1200);}}>Export report</Btn>
+            </div>
+          </div>
+          {/* KPI strip */}
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 mt-6">
+            {W.headlineKpis.map((k,i)=><KpiCard key={i} kpi={k} onClick={k.label==='FRAUD FLAGS'?()=>onNav('fraud'):undefined}/>)}
+          </div>
+          {/* main split */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
+            <div className="lg:col-span-8 flex flex-col gap-6">
+              <Panel className="p-6">
+                <div className="flex items-start justify-between">
+                  <div><Micro>ESTIMATED IMPRESSIONS · {range}</Micro>
+                    <div className="font-display mt-1" style={{fontSize:24,fontWeight:600}}>{abbrev(SERIES_TOTAL)} <span className="text-green mono" style={{fontSize:13}}>▲ 12.4%</span></div></div>
+                  <div className="flex items-center gap-3"><span className="flex items-center gap-1.5 text-xs text-muted"><span style={{width:8,height:3,background:'#FFA62B',borderRadius:9}}/>Impressions</span></div>
+                </div>
+                <div className="mt-3"><AreaChart data={W.impressionTimeSeries} height={250}/></div>
+              </Panel>
+              <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
+                <Panel className="md:col-span-3 p-5 relative overflow-hidden cursor-pointer group" onClick={()=>onNav('map')}>
+                  <div className="flex items-center justify-between relative z-10"><Micro>LIVE MAP · ABUJA</Micro><span className="micro text-amber group-hover:translate-x-1 transition inline-block">OPEN LIVE MAP →</span></div>
+                  <div className="absolute inset-0 opacity-60"><CityMap showHeatmap showZones showVehicles showTrips height="100%"/></div>
+                  <div className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition pointer-events-none" style={{boxShadow:'inset 0 0 0 1px rgba(255,166,43,.5), 0 0 36px -8px rgba(255,166,43,.45)'}}/>
+                  <div className="relative z-10 mt-28 flex gap-4">
+                    <div><div className="font-display" style={{fontSize:22,fontWeight:600,color:'#34E5D0'}}>{grp(W.cities[0].vehiclesLive)}</div><Micro>VEHICLES LIVE</Micro></div>
+                    <div><div className="font-display tnum" style={{fontSize:22,fontWeight:600}}><LiveTicker/></div><Micro>IMPRESSIONS / MIN</Micro></div>
+                  </div>
+                </Panel>
+                <Panel className="md:col-span-2 p-5">
+                  <Micro>EXPOSURE QUALITY</Micro>
+                  <div className="flex justify-center mt-2"><Gauge value={W.networkStats.avgExposureScore} label="NETWORK AVG"/></div>
+                  <div className="mt-3"><HBars rows={W.impressionByRoadType.slice(0,4).map(r=>({label:r.type,value:r.avgExposure,sub:r.avgExposure,color:heatColor(r.avgExposure/100)}))} max={100}/></div>
+                </Panel>
+              </div>
+              {/* top campaigns */}
+              <Panel className="p-5">
+                <div className="flex items-center justify-between mb-3"><div><Micro>TOP CAMPAIGNS</Micro><div className="text-sm text-muted mt-0.5">By impressions · this period</div></div>
+                  <button className="micro text-amber" onClick={()=>onNav('campaigns')}>VIEW ALL {W.campaigns.length} →</button></div>
+                <div className="flex flex-col gap-1">
+                  {top.map(c=>(
+                    <div key={c.id} onClick={()=>onNav('campaign',c.id)} className="grid grid-cols-12 items-center gap-2 px-3 py-3 rounded-xl cursor-pointer transition hover:bg-[#1A1D25]" style={{borderLeft:'2px solid transparent'}}
+                         onMouseEnter={e=>e.currentTarget.style.borderLeftColor='#FFA62B'} onMouseLeave={e=>e.currentTarget.style.borderLeftColor='transparent'}>
+                      <div className="col-span-4"><div className="text-sm text-txt font-medium">{c.name}</div><div className="mono text-muted" style={{fontSize:11}}>{c.advertiser}</div></div>
+                      <div className="col-span-2"><Chip label={c.status}/></div>
+                      <div className="col-span-2 mono text-sm text-txt">{abbrev(c.impressions)}</div>
+                      <div className="col-span-2"><div className="flex items-center gap-2"><div className="flex-1 h-1.5 rounded-full" style={{background:'#1d2129'}}><div style={{width:c.exposureScore+'%',height:'100%',borderRadius:9,background:heatColor(c.exposureScore/100)}}/></div><span className="mono text-xs text-muted">{c.exposureScore}</span></div></div>
+                      <div className="col-span-2 text-right mono text-xs text-muted">{nairaAbbrev(c.spend)} / {nairaAbbrev(c.budget)}</div>
+                    </div>
+                  ))}
+                </div>
+              </Panel>
+            </div>
+            {/* right rail */}
+            <div className="lg:col-span-4 flex flex-col gap-6">
+              <Panel className="p-5">
+                <Micro>IMPRESSIONS BY CITY</Micro>
+                <div className="flex justify-center mt-3"><Donut segments={cityseg} centerTop={W.networkStats.totalImpressions} centerBot="NETWORK · 30D"/></div>
+                <div className="mt-4 flex flex-col gap-2">
+                  {W.cities.map((c,i)=>(<div key={c.name} className="flex items-center justify-between text-sm"><span className="flex items-center gap-2"><span style={{width:8,height:8,borderRadius:99,background:['#FFA62B','#34E5D0','#4ADE80','#8A90A0'][i]}}/>{c.name}</span><span className="mono text-muted">{grp(c.vehiclesLive)} veh · {c.share}%</span></div>))}
+                </div>
+              </Panel>
+              <Panel className="p-5">
+                <div className="flex items-center justify-between mb-3"><Micro>RECENT ACTIVITY</Micro><span className="flex items-center gap-1.5 micro" style={{color:'#34E5D0'}}><span style={{width:6,height:6,borderRadius:99,background:'#34E5D0'}} className="pulse-dot"/>LIVE</span></div>
+                <div className="flex flex-col gap-1 overflow-auto" style={{maxHeight:360}}>
+                  {ACTIVITY.map((a,i)=>(<div key={i} onClick={()=>onNav(...a.go)} className="flex gap-3 px-2 py-2.5 rounded-lg cursor-pointer hover:bg-[#1A1D25] transition">
+                    <span className="mt-1.5 shrink-0" style={{width:7,height:7,borderRadius:99,background:a.kind==='alert'?'#FF5C5C':a.kind==='cyan'?'#34E5D0':'#4ADE80'}}/>
+                    <div className="flex-1"><div className="text-sm text-txt leading-snug">{a.text}</div><div className="mono text-muted mt-0.5" style={{fontSize:10}}>{a.t} ago</div></div>
+                  </div>))}
+                </div>
+              </Panel>
+              <Panel className="p-5 cursor-pointer" onClick={()=>onNav('fraud')} style={{borderColor:'rgba(255,92,92,.25)'}}>
+                <div className="flex items-center justify-between"><Micro style={{color:'#FF5C5C'}}>FRAUD WATCH</Micro><Chip label="open" kind="open"/></div>
+                <div className="font-display mt-2" style={{fontSize:30,fontWeight:600}}>5 <span className="text-muted" style={{fontSize:14}}>open flags</span></div>
+                <div className="text-sm text-muted mt-1">You pay only for verified movement. Spoofing, looping & fake GPS are caught and excluded — automatically.</div>
+                <div className="micro text-amber mt-3">REVIEW IN OPS →</div>
+              </Panel>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    function LiveTicker(){
+      const base=W.impressionByHour.find(h=>h.hour===18)?.value||15600;
+      const [v,setV]=useState(base);
+      useEffect(()=>{ const id=setInterval(()=>setV(base+Math.floor(Math.random()*900-200)),1400); return ()=>clearInterval(id); },[base]);
+      return <span>{grp(v)}</span>;
+    }
+
+    /* ============================================================
+       STUB SCREENS (filled in next stages)
+    ============================================================ */
+    function Stub({title}){ return <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-24 text-center"><Micro className="justify-center">VANTAGE</Micro><h2 className="font-display mt-3" style={{fontSize:34,fontWeight:600}}>{title}</h2><p className="text-muted mt-2">This surface is part of the prototype build.</p></div>; }
+
+    /* ============================================================
+       LIVE MAP (showpiece)
+    ============================================================ */
+    function LiveMapView(){
+      const [layers,setLayers]=useState({Vehicles:true,Heatmap:true,Zones:true,Trips:true});
+      const [hour,setHour]=useState(18);
+      const [camp,setCamp]=useState(null);
+      const [vtypes,setVtypes]=useState(['Sedan','SUV','Hatchback','Crossover']);
+      const [sel,setSel]=useState(W.drivers.find(d=>d.id==='DRV-1073'));
+      const liveCount=LEAD_DRIVERS.filter(d=>vtypes.includes(d.vehicleType)&&d.status!=='offline').length;
+      const toggleType=t=>setVtypes(p=>p.includes(t)?p.filter(x=>x!==t):[...p,t]);
+      const peak=hour>=7&&hour<=9||hour>=17&&hour<=19;
+      return (
+        <div className="flex flex-col lg:flex-row lg:h-[calc(100vh_-_56px)]">
+          {/* control rail */}
+          <div className="shrink-0 overflow-auto w-full lg:w-[300px] order-3 lg:order-1 border-t lg:border-t-0 lg:border-r border-line" style={{background:'#101217'}}>
+            <div className="p-5 flex flex-col gap-5">
+              <div><Micro className="mb-2">LAYERS</Micro>
+                <div className="grid grid-cols-2 gap-2">{Object.keys(layers).map(l=>(
+                  <button key={l} onClick={()=>setLayers(p=>({...p,[l]:!p[l]}))} className={cx('micro px-3 py-2 rounded-lg text-left transition',layers[l]?'text-ink':'text-muted')} style={{background:layers[l]?'#FFA62B':'#1A1D25',border:'1px solid '+(layers[l]?'#FFA62B':'#262A33')}}>{l}</button>
+                ))}</div>
+              </div>
+              <div style={{borderTop:'1px solid #1d2129'}}/>
+              <div><Micro className="mb-2">CAMPAIGN FILTER</Micro>
+                <select value={camp||''} onChange={e=>setCamp(e.target.value||null)} className="w-full text-sm rounded-lg px-3 py-2.5 mono" style={{background:'#1A1D25',border:'1px solid #262A33',color:'#EAEDF2'}}>
+                  <option value="">All campaigns</option>
+                  {W.campaigns.filter(c=>c.status==='LIVE').map(c=><option key={c.id} value={c.name}>{c.name}</option>)}
+                </select>
+              </div>
+              <div><Micro className="mb-2">VEHICLE TYPE</Micro>
+                <div className="flex flex-wrap gap-2">{['Sedan','SUV','Hatchback','Crossover'].map(t=>(
+                  <button key={t} onClick={()=>toggleType(t)} className={cx('micro px-2.5 py-1.5 rounded-md transition',vtypes.includes(t)?'text-cyan':'text-muted')} style={{background:vtypes.includes(t)?'rgba(52,229,208,.12)':'#1A1D25',border:'1px solid '+(vtypes.includes(t)?'#34E5D0':'#262A33')}}>{t}</button>
+                ))}</div>
+              </div>
+              <div style={{borderTop:'1px solid #1d2129'}}/>
+              <div><div className="flex items-center justify-between mb-2"><Micro>TIME OF DAY</Micro><span className="mono text-sm" style={{color:peak?'#FFA62B':'#8A90A0'}}>{String(hour).padStart(2,'0')}:00 {peak?'· PEAK':''}</span></div>
+                <input type="range" min="0" max="23" value={hour} onChange={e=>setHour(+e.target.value)} className="w-full" style={{accentColor:'#FFA62B'}}/>
+                <button className="micro text-amber mt-2" onClick={()=>setHour(18)}>↻ RESET TO LIVE · 18:00</button>
+              </div>
+              <div style={{borderTop:'1px solid #1d2129'}}/>
+              <div><Micro className="mb-2">IMPRESSION DENSITY</Micro><HeatRamp w={250}/></div>
+              <div><Micro className="mb-2">ZONES</Micro>
+                {[['TARGET','#FFA62B'],['BONUS','#34E5D0'],['EXCLUSION','#FF5C5C']].map(([l,c])=>(<div key={l} className="flex items-center gap-2 text-sm mb-1.5"><span style={{width:10,height:10,borderRadius:99,border:'1.5px solid '+c,background:c+'22'}}/><span className="text-muted">{l}</span></div>))}
+              </div>
+            </div>
+          </div>
+          {/* map */}
+          <div className="relative order-1 lg:order-2 lg:flex-1 h-[56vh] lg:h-full">
+            <div className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-5 py-3" style={{background:'linear-gradient(180deg,rgba(10,11,14,.9),transparent)'}}>
+              <div className="flex gap-2">
+                <span className="mono text-xs px-3 py-1.5 rounded-lg" style={{background:'#1A1D25',border:'1px solid #262A33'}}>🛰 {grp(W.cities[0].vehiclesLive)} VEHICLES ONLINE</span>
+                <span className="mono text-xs px-3 py-1.5 rounded-lg" style={{background:'#1A1D25',border:'1px solid #262A33',color:'#34E5D0'}}><LiveTicker/> IMPR/MIN</span>
+              </div>
+              <span className="flex items-center gap-1.5 mono text-xs px-3 py-1.5 rounded-lg" style={{background:'#1A1D25',border:'1px solid #262A33'}}><span style={{width:6,height:6,borderRadius:99,background:'#34E5D0'}} className="pulse-dot"/>UPDATED 2s AGO</span>
+            </div>
+            <CityMap interactive showHeatmap={layers.Heatmap} showZones={layers.Zones} showVehicles={layers.Vehicles} showTrips={layers.Trips} timeHour={hour} campaignFilter={camp} vehicleTypes={vtypes} selectedId={sel?.id} onSelect={setSel} height="100%"/>
+            <div className="absolute bottom-4 left-4 z-20 mono text-xs px-3 py-1.5 rounded-lg" style={{background:'#1A1D25',border:'1px solid #262A33'}}>ABUJA · FEDERAL CAPITAL TERRITORY</div>
+          </div>
+          {/* telemetry rail */}
+          <div className="shrink-0 overflow-auto w-full lg:w-[340px] order-2 lg:order-3 border-t lg:border-t-0 lg:border-l border-line" style={{background:'#101217'}}>
+            <VehiclePanel d={sel}/>
+            <div style={{borderTop:'1px solid #262A33'}}/>
+            <EventTicker onPick={setSel}/>
+          </div>
+        </div>
+      );
+    }
+    function VehiclePanel({d}){
+      if(!d) return <div className="p-6 text-center text-muted"><Micro className="justify-center mb-2">SELECTED VEHICLE</Micro><div className="text-sm mt-8">Click any vehicle on the map to inspect its live telemetry.</div></div>;
+      const flagged=d.verification==='pending'||['DRV-1217','DRV-1138'].includes(d.id);
+      const fraud=W.fraudCases.find(f=>f.driver.includes(d.id));
+      const camp=W.campaigns.find(c=>c.name===d.activeCampaign);
+      const [speed,setSpeed]=useState(52);
+      useEffect(()=>{ const id=setInterval(()=>setSpeed(44+Math.floor(Math.random()*16)),1200); return ()=>clearInterval(id); },[d.id]);
+      const earn=useCountUp(d.todayEarnings,900,true);
+      const impr=useCountUp(d.todayImpressions,900,true);
+      return (
+        <div className="p-5">
+          <div className="flex items-center justify-between"><Micro>SELECTED VEHICLE</Micro><Chip label={d.status}/></div>
+          <div className="flex items-center gap-3 mt-3"><Avatar name={d.name} size={42}/><div><div className="text-txt font-medium">{d.name}</div><div className="mono text-muted" style={{fontSize:11}}>{d.id} · {d.vehicleType}</div></div></div>
+          <div className="grid grid-cols-3 gap-2 mt-4">
+            <div className="rounded-lg p-2.5" style={{background:'#1A1D25'}}><Micro>PLATE</Micro><div className="mono text-xs text-txt mt-1">{d.plate}</div></div>
+            <div className="rounded-lg p-2.5" style={{background:'#1A1D25'}}><Micro>SPEED</Micro><div className="mono text-sm text-cyan mt-1">{speed} <span className="text-muted text-xs">km/h</span></div></div>
+            <div className="rounded-lg p-2.5" style={{background:'#1A1D25'}}><Micro>RATING</Micro><div className="mono text-sm text-amber mt-1">★ {d.rating}</div></div>
+          </div>
+          {flagged && fraud && <div className="mt-3 rounded-lg p-3" style={{background:'rgba(255,92,92,.1)',border:'1px solid rgba(255,92,92,.3)',boxShadow:'0 0 16px -2px rgba(255,92,92,.28)'}}>
+            <div className="flex items-center justify-between"><Micro style={{color:'#FF5C5C'}}>⚠ FLAGGED · {fraud.id}</Micro><Chip label={fraud.severity} kind={fraud.severity}/></div>
+            <div className="text-xs text-muted mt-1.5">{fraud.detail}</div></div>}
+          <div className="mt-4 rounded-xl p-4" style={{background:'#1A1D25'}}>
+            <Micro>ACTIVE CAMPAIGN</Micro>
+            <div className="text-sm text-txt mt-1">{d.activeCampaign}</div>
+            <div className="flex items-center justify-between mt-3"><div><Micro>TODAY IMPRESSIONS</Micro><div className="mono text-txt mt-0.5">{grp(Math.round(impr))}</div></div><div className="text-right"><Micro>TODAY EARNINGS</Micro><div className="mono text-green mt-0.5">{naira(Math.round(earn))}</div></div></div>
+            {camp && <div className="mt-3"><Micro className="mb-1">EXPOSURE {camp.exposureScore}/100</Micro><div className="h-1.5 rounded-full" style={{background:'#0E1014'}}><div style={{width:camp.exposureScore+'%',height:'100%',borderRadius:9,background:heatColor(camp.exposureScore/100)}}/></div></div>}
+          </div>
+        </div>
+      );
+    }
+    function EventTicker({onPick}){
+      const SEED=[
+        {t:'18:42:06',c:'#34E5D0',txt:'DRV-1073 entered Maitama target zone',id:'DRV-1073'},
+        {t:'18:41:55',c:'#4ADE80',txt:'Payout '+naira(11200)+' → Tunde Adeyemi',id:'DRV-1073'},
+        {t:'18:41:40',c:'#FF5C5C',txt:'FRD-3021 route-loop alert · Suleiman Garba',id:'DRV-1217'},
+        {t:'18:41:22',c:'#FFA62B',txt:'DRV-1042 dwell +14min on Wuse Market (bonus)',id:'DRV-1042'},
+        {t:'18:40:58',c:'#34E5D0',txt:'Coca-Cola Real Magic +3,400 impressions',id:'DRV-1073'},
+        {t:'18:40:31',c:'#4ADE80',txt:'DRV-1154 crossed Nnamdi Azikiwe Expressway',id:'DRV-1154'},
+      ];
+      const [items,setItems]=useState(SEED);
+      useEffect(()=>{ const id=setInterval(()=>{ setItems(p=>{ const pick=SEED[Math.floor(Math.random()*SEED.length)]; const now=new Date(); const t=now.toTimeString().slice(0,8); return [{...pick,t},...p].slice(0,9); }); },3500); return ()=>clearInterval(id); },[]);
+      return (
+        <div className="p-5">
+          <div className="flex items-center justify-between mb-3"><Micro>LIVE EVENT TICKER</Micro><span style={{width:6,height:6,borderRadius:99,background:'#34E5D0'}} className="pulse-dot"/></div>
+          <div className="flex flex-col gap-1">
+            {items.map((e,i)=>(<div key={i} onClick={()=>{const d=W.drivers.find(x=>x.id===e.id); d&&onPick(d);}} className="flex gap-2.5 px-2 py-2 rounded-lg cursor-pointer hover:bg-[#1A1D25] transition rise">
+              <span className="mt-1 shrink-0" style={{width:6,height:6,borderRadius:99,background:e.c}}/>
+              <div className="flex-1"><div className="text-xs text-txt leading-snug">{e.txt}</div><div className="mono text-muted" style={{fontSize:9.5}}>{e.t}</div></div>
+            </div>))}
+          </div>
+        </div>
+      );
+    }
+
+    /* ============================================================
+       ADVERTISER SHELL (left rail + top bar)
+    ============================================================ */
+    const NAV=[
+      {key:'overview',label:'Overview',icon:'◫'},
+      {key:'campaigns',label:'Campaigns',icon:'◎'},
+      {key:'map',label:'Live Map',icon:'⊕'},
+      {key:'analytics',label:'Analytics',icon:'▤'},
+    ];
+    function AdvertiserShell({route, params, onNav, onOpenWizard}){
+      const advertiser='MTN Nigeria';
+      const now=useNow();
+      const [cityOpen,setCityOpen]=useState(false);
+      const [city,setCity]=useState('Abuja');
+      const active = route==='campaign'?'campaigns':route;
+      let body;
+      if(route==='overview') body=<OverviewView onNav={onNav} advertiser={advertiser}/>;
+      else if(route==='map') body=<LiveMapView/>;
+      else if(route==='campaigns'||route==='campaign') body=<CampaignsView route={route} params={params} onNav={onNav} onOpenWizard={onOpenWizard}/>;
+      else if(route==='analytics') body=<AnalyticsView/>;
+      else body=<OverviewView onNav={onNav} advertiser={advertiser}/>;
+      return (
+        <div className="min-h-screen flex">
+          {/* left rail */}
+          <div className="shrink-0 flex flex-col items-center py-4 gap-1 z-40" style={{width:72,borderRight:'1px solid #262A33',background:'#0c0e12',position:'sticky',top:0,height:'100vh'}}>
+            <div className="font-display mb-4" style={{fontSize:22,fontWeight:700,color:'#FFA62B'}}>V</div>
+            {NAV.map(n=>(
+              <button key={n.key} onClick={()=>onNav(n.key)} title={n.label}
+                className="group relative flex flex-col items-center justify-center rounded-xl transition" style={{width:48,height:48,color:active===n.key?'#FFA62B':'#8A90A0',background:active===n.key?'rgba(255,166,43,.1)':'transparent'}}>
+                {active===n.key && <span style={{position:'absolute',left:-12,width:3,height:24,borderRadius:9,background:'#FFA62B'}}/>}
+                <span style={{fontSize:20}}>{n.icon}</span>
+                <span className="micro" style={{fontSize:7.5,marginTop:2}}>{n.label.split(' ')[0]}</span>
+              </button>
+            ))}
+            <div className="mt-auto"><button onClick={onOpenWizard} title="New campaign" className="flex items-center justify-center rounded-xl text-ink" style={{width:44,height:44,background:'linear-gradient(135deg,#FFC069,#FFA62B)'}}>＋</button></div>
+          </div>
+          {/* main */}
+          <div className="flex-1 min-w-0">
+            <div className="glass sticky top-0 z-30 flex items-center justify-between px-3 sm:px-6" style={{height:56,borderBottom:'1px solid #262A33'}}>
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                <span className="font-display" style={{fontSize:19,fontWeight:600}}>Vantage<span style={{color:'#FFA62B'}}>.</span></span>
+                <span className="text-muted hidden sm:inline">/</span><span className="hidden sm:inline"><Micro>{(NAV.find(n=>n.key===active)?.label||route).toUpperCase()}</Micro></span>
+              </div>
+              <div className="flex items-center gap-2 sm:gap-3">
+                <div className="relative">
+                  {cityOpen && <div className="fixed inset-0 z-40" onClick={()=>setCityOpen(false)}/>}
+                  <button onClick={()=>setCityOpen(o=>!o)} className="mono text-xs px-3 py-2 rounded-lg flex items-center gap-2" style={{background:'#1A1D25',border:'1px solid #262A33',color:'#FFA62B'}}>{city} ▾</button>
+                  {cityOpen && <div className="absolute right-0 mt-2 rounded-xl p-1 rise z-50" style={{background:'#1A1D25',border:'1px solid #262A33',boxShadow:'0 20px 50px -20px #000',width:220}}>
+                    {[{name:'All cities',v:W.networkStats.activeVehicles},...W.cities.map(c=>({name:c.name,v:c.vehiclesLive}))].map(o=>(
+                      <button key={o.name} onClick={()=>{setCity(o.name);setCityOpen(false);}} className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm hover:bg-[#22262f] text-left"><span className={city===o.name?'text-amber':'text-txt'}>{o.name}</span><span className="mono text-muted text-xs">{grp(o.v)}</span></button>
+                    ))}
+                  </div>}
+                </div>
+                <span className="hidden md:flex items-center gap-1.5 mono text-xs px-3 py-2 rounded-lg" style={{background:'#1A1D25',border:'1px solid #262A33',color:'#34E5D0'}}><span style={{width:6,height:6,borderRadius:99,background:'#34E5D0'}} className="pulse-dot"/>{grp(W.networkStats.activeVehicles)} LIVE</span>
+                <span className="hidden lg:block mono text-xs text-muted tnum">{now.toLocaleTimeString('en-GB')}</span>
+                <div className="flex items-center gap-2 pl-2"><Avatar name={advertiser}/><span className="hidden md:block text-sm text-txt">{advertiser}</span></div>
+              </div>
+            </div>
+            <div>{body}</div>
+          </div>
+        </div>
+      );
+    }
+
+    /* ============================================================
+       CAMPAIGNS — list + detail
+    ============================================================ */
+    const SECTOR=Object.fromEntries(W.advertisers.map(a=>[a.name,a.sector]));
+    function CampaignsView({route, params, onNav, onOpenWizard}){
+      if(route==='campaign'){ const c=W.campaigns.find(x=>x.id===params)||W.campaigns[0]; return <CampaignDetail c={c} onNav={onNav}/>; }
+      return <CampaignsList onNav={onNav} onOpenWizard={onOpenWizard}/>;
+    }
+    const FILTERS=['All','Live','Scheduled','Paused','Ended'];
+    function CampaignsList({onNav, onOpenWizard}){
+      const [filter,setFilter]=useState('All');
+      const rows=W.campaigns.filter(c=>filter==='All'||c.status===filter.toUpperCase());
+      const sum=(k)=>rows.reduce((s,c)=>s+c[k],0);
+      const avgExp=Math.round(rows.filter(c=>c.exposureScore>0).reduce((s,c)=>s+c.exposureScore,0)/(rows.filter(c=>c.exposureScore>0).length||1));
+      const counts=k=>k==='All'?W.campaigns.length:W.campaigns.filter(c=>c.status===k.toUpperCase()).length;
+      return (
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 pb-16">
+          <div className="flex items-end justify-between mt-6 flex-wrap gap-3">
+            <div><h1 className="font-display" style={{fontSize:28,fontWeight:600}}>Campaigns</h1>
+              <Micro className="mt-1">{W.campaigns.length} CAMPAIGNS · {counts('Live')} LIVE ACROSS 4 CITIES</Micro></div>
+            <div className="flex gap-2"><Btn kind="ghost" onClick={()=>toast('Exporting campaigns.csv…','cyan')}>Export CSV</Btn><Btn kind="amber" onClick={onOpenWizard}>＋ New Campaign</Btn></div>
+          </div>
+          <div className="flex items-center gap-2 mt-5 flex-wrap">
+            {FILTERS.map(f=>(<button key={f} onClick={()=>setFilter(f)} className={cx('micro px-3 py-2 rounded-lg transition',filter===f?'text-ink':'text-muted')} style={{background:filter===f?'#FFA62B':'#1A1D25',border:'1px solid '+(filter===f?'#FFA62B':'#262A33')}}>{f} {counts(f)}</button>))}
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-5">
+            {[['TOTAL BUDGET',nairaAbbrev(sum('budget'))],['TOTAL SPEND',nairaAbbrev(sum('spend'))],['IMPRESSIONS',abbrev(sum('impressions'))],['AVG EXPOSURE',avgExp+'/100']].map(([l,v])=>(
+              <Panel key={l} className="p-4"><Micro>{l}</Micro><div className="font-display mt-1.5" style={{fontSize:22,fontWeight:600}}>{v}</div></Panel>
+            ))}
+          </div>
+          <Panel className="mt-5 overflow-hidden">
+            <div className="overflow-x-auto"><div className="min-w-[720px]">
+            <div className="grid grid-cols-12 gap-2 px-5 py-3 micro" style={{borderBottom:'1px solid #262A33'}}>
+              <div className="col-span-3">CAMPAIGN</div><div className="col-span-2">ADVERTISER</div><div className="col-span-1">STATUS</div>
+              <div className="col-span-2">SPEND / BUDGET</div><div className="col-span-1 text-right">IMPR.</div><div className="col-span-1 text-right">CPM</div><div className="col-span-2 text-right">EXPOSURE</div>
+            </div>
+            {rows.map(c=>{ const sched=c.status==='SCHEDULED';
+              return (<div key={c.id} onClick={()=>onNav('campaign',c.id)} className="grid grid-cols-12 gap-2 items-center px-5 py-3.5 cursor-pointer transition hover:bg-[#1A1D25]" style={{borderBottom:'1px solid #16191f',borderLeft:'2px solid transparent',opacity:sched?0.65:1}}
+                onMouseEnter={e=>e.currentTarget.style.borderLeftColor='#FFA62B'} onMouseLeave={e=>e.currentTarget.style.borderLeftColor='transparent'}>
+                <div className="col-span-3"><div className="text-sm text-txt font-medium">{c.name}</div><div className="mono text-muted" style={{fontSize:10.5}}>{c.id} · {c.creativeType}</div></div>
+                <div className="col-span-2"><div className="text-sm text-txt">{c.advertiser}</div><div className="mono text-muted" style={{fontSize:10}}>{SECTOR[c.advertiser]}</div></div>
+                <div className="col-span-1"><Chip label={c.status}/></div>
+                <div className="col-span-2"><div className="flex items-center gap-2"><div className="flex-1 h-1.5 rounded-full" style={{background:'#1d2129'}}><div style={{width:(c.budget?Math.min(c.spend/c.budget*100,100):0)+'%',height:'100%',borderRadius:9,background:'linear-gradient(90deg,#FFA62B,#FF7A45)'}}/></div></div><div className="mono text-muted mt-1" style={{fontSize:10}}>{sched?'—':nairaAbbrev(c.spend)+' / '+nairaAbbrev(c.budget)}</div></div>
+                <div className="col-span-1 text-right mono text-sm text-txt">{sched?'—':abbrev(c.impressions)}</div>
+                <div className="col-span-1 text-right mono text-sm" style={{color:c.cpm<712?'#4ADE80':'#F5B84E'}}>{sched?'—':c.cpm}</div>
+                <div className="col-span-2"><div className="flex items-center gap-2 justify-end"><div className="w-20 h-1.5 rounded-full" style={{background:'#1d2129'}}><div style={{width:c.exposureScore+'%',height:'100%',borderRadius:9,background:heatColor(c.exposureScore/100)}}/></div><span className="mono text-xs text-muted w-7">{c.exposureScore||'—'}</span></div></div>
+              </div>);
+            })}
+            </div></div>
+          </Panel>
+        </div>
+      );
+    }
+    function CampaignDetail({c, onNav}){
+      const drivers=W.drivers.filter(d=>d.activeCampaign===c.name);
+      const zlist=W.zones.filter(z=>z.city==='Abuja').sort((a,b)=>b.impressionDensity-a.impressionDensity).slice(0,7);
+      const sched=c.status==='SCHEDULED';
+      const kpis=[['IMPRESSIONS',sched?'—':abbrev(c.impressions),W.headlineKpis[0].tinySeries],['UNIQUE REACH',sched?'—':abbrev(c.reach),W.headlineKpis[4].tinySeries],['SPEND',sched?'—':nairaAbbrev(c.spend),null],['CPM',sched?'—':NAIRA+c.cpm,W.headlineKpis[3].tinySeries],['EXPOSURE',sched?'—':c.exposureScore+'/100',W.headlineKpis[1].tinySeries]];
+      const factors=[['Traffic density',82],['Road category',74],['Time-of-day',79],['Dwell quality',71]];
+      return (
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 pb-16">
+          <button onClick={()=>onNav('campaigns')} className="micro text-muted mt-5 hover:text-amber transition flex items-center gap-2">‹ CAMPAIGNS / {c.name.toUpperCase()}</button>
+          <Panel glow className="mt-3 p-6 relative overflow-hidden">
+            <div className="flex items-start justify-between flex-wrap gap-4">
+              <div>
+                <div className="flex items-center gap-3"><h1 className="font-display" style={{fontSize:30,fontWeight:600}}>{c.name}</h1><Chip label={c.status}/></div>
+                <div className="text-muted mt-1">{c.advertiser} · {SECTOR[c.advertiser]}</div>
+                <div className="flex items-center gap-3 mt-3 flex-wrap">
+                  <span className="mono text-xs px-2.5 py-1 rounded-md" style={{background:'#1A1D25',border:'1px solid #262A33'}}>{c.startDate} → {c.endDate}</span>
+                  <span className="mono text-xs px-2.5 py-1 rounded-md text-amber" style={{background:'rgba(255,166,43,.1)',border:'1px solid rgba(255,166,43,.3)'}}>{c.creativeType}</span>
+                  <span className="mono text-xs text-muted">{c.id} · {grp(c.vehicles)} vehicles · {c.cities.join(', ')}</span>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Btn kind="ghost" onClick={()=>toast(c.status==='LIVE'?'Campaign paused':'Campaign resumed','cyan')}>{c.status==='LIVE'?'⏸ Pause':'▶ Resume'}</Btn>
+                <Btn kind="ghost" onClick={()=>toast('Opening editor…')}>Edit</Btn>
+                <Btn kind="amber" onClick={()=>toast('Exporting campaign report…','cyan')}>Export</Btn>
+              </div>
+            </div>
+          </Panel>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mt-5">
+            {kpis.map(([l,v,s])=>(<Panel key={l} className="p-4"><Micro>{l}</Micro><div className="font-display mt-1.5" style={{fontSize:22,fontWeight:600}}>{v}</div>{s&&<div className="mt-2" style={{height:22}}><Sparkline data={s} w={120} h={22} fill={false} color="#FFA62B"/></div>}</Panel>))}
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mt-6">
+            <div className="lg:col-span-3 flex flex-col gap-6">
+              <Panel className="p-6"><Micro>PACING · IMPRESSIONS OVER FLIGHT</Micro><div className="mt-3"><AreaChart data={W.impressionTimeSeries} height={220} accent="#34E5D0"/></div></Panel>
+              <Panel className="p-6"><Micro className="mb-3">TOP DELIVERING ZONES · ABUJA</Micro>
+                <HBars rows={zlist.map(z=>({label:z.name.split(' (')[0],value:z.impressionDensity,sub:z.impressionDensity,color:heatColor(z.impressionDensity/100)}))} max={100}/>
+              </Panel>
+            </div>
+            <div className="lg:col-span-2 flex flex-col gap-6">
+              <Panel className="p-6"><Micro>CREATIVE PREVIEW · {c.creativeType.toUpperCase()}</Micro>
+                <div className="flex justify-center my-4 rounded-xl py-4" style={{background:'radial-gradient(circle at 50% 40%, #1A1D25, #101217)'}}><VehicleArt type="SUV" wrap="#FFA62B" label={c.advertiser.split(' ')[0].toUpperCase()} w={260}/></div>
+                <div className="text-xs text-muted">Mock vehicle wrap · {grp(c.vehicles)} vehicles carrying this creative across {c.cities.length} {c.cities.length>1?'cities':'city'}.</div>
+              </Panel>
+              <Panel className="p-6"><Micro>EXPOSURE QUALITY</Micro>
+                <div className="flex justify-center mt-1"><Gauge value={c.exposureScore} label={c.exposureScore>=75?'STRONG':'SOLID'}/></div>
+                <div className="mt-3"><HBars rows={factors.map(([l,v])=>({label:l,value:v,sub:v,color:'#34E5D0'}))} max={100}/></div>
+              </Panel>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+            <Panel className="p-0 overflow-hidden relative" style={{minHeight:260}}>
+              <div className="absolute top-0 left-0 right-0 z-10 px-5 py-3 flex items-center justify-between" style={{background:'linear-gradient(180deg,rgba(10,11,14,.85),transparent)'}}><Micro>ROUTE ANALYTICS · LIVE</Micro><button className="micro text-amber" onClick={()=>onNav('map')}>OPEN FULL MAP →</button></div>
+              <CityMap showHeatmap showZones showVehicles showTrips campaignFilter={c.name} height="100%"/>
+            </Panel>
+            <Panel className="p-6"><Micro className="mb-1">IMPRESSIONS BY HOUR</Micro><div className="text-xs text-muted mb-3">Peaks at the 8am & 6pm commutes</div><BarChart data={HOURLY} height={210} peakIdx={[7,8,17,18]}/></Panel>
+          </div>
+          <Panel className="mt-6 p-5"><div className="flex items-center justify-between mb-3"><Micro>VEHICLES DEPLOYED · {drivers.length}</Micro><span className="text-xs text-muted">Drivers carrying this creative</span></div>
+            <div className="flex flex-col">
+              {drivers.length?drivers.map(d=>(<div key={d.id} className="grid grid-cols-12 items-center gap-2 px-2 py-2.5 rounded-lg hover:bg-[#1A1D25] transition" style={{borderBottom:'1px solid #16191f'}}>
+                <div className="col-span-4 flex items-center gap-2"><Avatar name={d.name} size={26}/><div><div className="text-sm text-txt">{d.name}</div><div className="mono text-muted" style={{fontSize:10}}>{d.id}</div></div></div>
+                <div className="col-span-2 mono text-xs text-muted">{d.vehicleType}</div>
+                <div className="col-span-2 mono text-xs text-txt">{d.plate}</div>
+                <div className="col-span-1"><Chip label={d.status}/></div>
+                <div className="col-span-1 text-right mono text-xs text-txt">{abbrev(d.todayImpressions)}</div>
+                <div className="col-span-2 text-right mono text-xs text-green">{naira(d.todayEarnings)}</div>
+              </div>)):<div className="text-sm text-muted py-6 text-center">No vehicles deployed yet — this campaign is {c.status.toLowerCase()}.</div>}
+            </div>
+          </Panel>
+        </div>
+      );
+    }
+    /* ============================================================
+       ANALYTICS & ATTRIBUTION
+    ============================================================ */
+    const FUNNEL=[
+      {label:'Exposure events',value:102400000,note:'Raw GPS-passed sightlines',cut:'',color:'#34E5D0'},
+      {label:'Qualified impressions',value:71680000,note:'dwell ≥4s · plausible speed · unoccluded',cut:'−30%',color:'#FFB23E'},
+      {label:'Verified reach',value:8900000,note:'deduplicated unique exposure',cut:'−88%',color:'#FFA62B'},
+      {label:'Attributed visits',value:41200,note:'modeled offline→online (beta)',cut:'modeled',color:'#4ADE80'},
+    ];
+    function DayHourHeatmap(){
+      const days=['MON','TUE','WED','THU','FRI','SAT','SUN'];
+      const dayW=[1,1.02,1.05,1.08,1.15,0.78,0.62];
+      const max=Math.max(...W.impressionByHour.map(h=>h.value))*1.15;
+      const [hov,setHov]=useState(null);
+      return (
+        <div>
+          <div className="flex" style={{gap:3}}>
+            <div className="flex flex-col justify-between pr-1" style={{paddingTop:14}}>{days.map(d=>(<div key={d} className="micro" style={{height:16,fontSize:8.5}}>{d}</div>))}</div>
+            <div className="flex-1">
+              <div className="flex" style={{gap:3,marginBottom:3}}>{Array.from({length:24}).map((_,h)=>(<div key={h} className="flex-1 micro text-center" style={{fontSize:7.5}}>{h%3===0?String(h).padStart(2,'0'):''}</div>))}</div>
+              {days.map((d,di)=>(<div key={d} className="flex" style={{gap:3,marginBottom:3}}>
+                {W.impressionByHour.map((hh,hi)=>{ const v=hh.value*dayW[di]; const t=v/max;
+                  return <div key={hi} onMouseEnter={()=>setHov({d,h:hh.hour,v})} onMouseLeave={()=>setHov(null)} className="flex-1 rounded-sm" style={{height:16,background:heatColor(t),opacity:0.35+0.65*t,cursor:'pointer',transition:'transform .1s',transform:hov&&hov.d===d&&hov.h===hh.hour?'scale(1.25)':'none'}}/>; })}
+              </div>))}
+            </div>
+          </div>
+          <div className="flex items-center justify-between mt-3"><HeatRamp w={160}/>{hov&&<div className="mono text-xs text-txt">{hov.d} {String(hov.h).padStart(2,'0')}:00 · {grp(Math.round(hov.v))} impr</div>}</div>
+        </div>
+      );
+    }
+    function ExposureDist(){
+      const buckets=[2,3,5,9,14,19,21,15,8,4]; // 0-10..90-100
+      const max=Math.max(...buckets);
+      return (<div className="flex items-end gap-1.5" style={{height:140}}>
+        {buckets.map((b,i)=>(<div key={i} className="flex-1 flex flex-col items-center justify-end">
+          <div className="w-full rounded-t" style={{height:(b/max)*110,background:heatColor(i/9),opacity:i>=7?1:.8}}/>
+          <div className="micro mt-1" style={{fontSize:7.5}}>{i*10}</div>
+        </div>))}
+      </div>);
+    }
+    function AnalyticsView(){
+      const [camp,setCamp]=useState('All campaigns');
+      return (
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 pb-16">
+          <div className="flex items-end justify-between mt-6 flex-wrap gap-3">
+            <div><Micro>ANALYTICS / ATTRIBUTION REPORTS</Micro><h1 className="font-display mt-1" style={{fontSize:28,fontWeight:600}}>Attribution &amp; Measurement</h1></div>
+            <div className="flex items-center gap-2">
+              <select value={camp} onChange={e=>setCamp(e.target.value)} className="text-sm rounded-lg px-3 py-2.5 mono" style={{background:'#1A1D25',border:'1px solid #262A33',color:'#EAEDF2'}}>
+                <option>All campaigns</option>{W.campaigns.filter(c=>c.status==='LIVE').map(c=><option key={c.id}>{c.name}</option>)}
+              </select>
+              <span className="flex items-center gap-1.5 mono text-xs px-3 py-2 rounded-lg" style={{background:'#1A1D25',border:'1px solid #262A33',color:'#34E5D0'}}><span style={{width:6,height:6,borderRadius:99,background:'#34E5D0'}} className="pulse-dot"/>LIVE · 40s</span>
+              <Btn kind="amber" onClick={()=>{toast('Compiling RPT-2026-0624…','cyan');setTimeout(()=>toast('Report ready'),1200);}}>Export report</Btn>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-x-8 gap-y-2 mt-4 mono text-xs text-muted">
+            <span>SCOPE · <span className="text-txt">{camp}</span></span><span>WINDOW · <span className="text-txt">Jun 11 – Jun 24</span></span><span>SAMPLE · <span className="text-txt">{grp(W.networkStats.activeVehicles)} vehicles</span></span><span>METHOD · <span className="text-txt">v1.3 · MRC-aligned</span></span>
+          </div>
+          {/* funnel */}
+          <Panel className="mt-5 p-6">
+            <Micro className="mb-1">IMPRESSION-QUALITY FUNNEL</Micro>
+            <div className="text-xs text-muted mb-5">We don't sell billboards. We sell verified attention — here's the honest math.</div>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+              {FUNNEL.map((f,i)=>{ const h=120-i*22;
+                return (<div key={i} className="relative">
+                  <div className="rounded-xl p-4 flex flex-col justify-between" style={{height:150,background:'linear-gradient(180deg,#1A1D25,#121419)',border:'1px solid '+f.color+'40'}}>
+                    <div className="flex items-center justify-between"><Micro style={{color:f.color}}>STAGE {i+1}</Micro>{f.cut&&<span className="mono text-xs px-2 py-0.5 rounded" style={{color:i===3?'#4ADE80':'#FF8A5C',background:(i===3?'#4ADE80':'#FF8A5C')+'18'}}>{f.cut}</span>}</div>
+                    <div><div className="font-display tnum" style={{fontSize:i===3?26:24,fontWeight:600,color:f.color}}>{i===3?grp(f.value):abbrev(f.value)}</div><div className="text-sm text-txt mt-0.5">{f.label}</div><div className="text-muted mt-1" style={{fontSize:11}}>{f.note}</div></div>
+                  </div>
+                  {i<3 && <div className="hidden md:block absolute top-1/2 -right-2 z-10 text-muted" style={{transform:'translateY(-50%)'}}>›</div>}
+                </div>);
+              })}
+            </div>
+          </Panel>
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mt-6">
+            <Panel className="lg:col-span-3 p-6"><Micro className="mb-1">IMPRESSIONS BY HOUR OF DAY</Micro><div className="text-xs text-muted mb-3">Attention concentrates in the commute windows</div><BarChart data={HOURLY} height={200} peakIdx={[7,8,17,18]}/></Panel>
+            <Panel className="lg:col-span-2 p-6"><Micro className="mb-3">IMPRESSIONS BY ROAD TYPE</Micro>
+              <div className="flex flex-col gap-3">{W.impressionByRoadType.map(r=>(<div key={r.type}>
+                <div className="flex items-center justify-between text-sm mb-1"><span className="text-txt">{r.type}</span><span className="mono text-muted">{r.pct}% · <span style={{color:heatColor(r.avgExposure/100)}}>exp {r.avgExposure}</span></span></div>
+                <div className="h-2 rounded-full" style={{background:'#1d2129'}}><div style={{width:r.pct*2.5+'%',maxWidth:'100%',height:'100%',borderRadius:9,background:'linear-gradient(90deg,#FFA62B,#FF7A45)'}}/></div>
+              </div>))}</div>
+              <div className="text-xs text-muted mt-4">Market districts deliver the highest exposure (88) — billboards can't follow the crowd into them.</div>
+            </Panel>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mt-6">
+            <Panel className="lg:col-span-3 p-6"><Micro className="mb-1">WHEN ATTENTION HAPPENS · DAY × HOUR</Micro><div className="text-xs text-muted mb-4">Network impression density across the week</div><DayHourHeatmap/></Panel>
+            <Panel className="lg:col-span-2 p-6"><Micro className="mb-1">EXPOSURE-SCORE DISTRIBUTION</Micro><div className="text-xs text-muted mb-3">Network avg <span className="text-amber mono">71/100</span></div><ExposureDist/></Panel>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+            <Panel className="p-6"><Micro className="mb-3">TOP PERFORMING ZONES</Micro>
+              <HBars rows={W.zones.filter(z=>z.type!=='exclusion').sort((a,b)=>b.impressionDensity-a.impressionDensity).slice(0,6).map(z=>({label:z.name.split(' (')[0],value:z.impressionDensity,sub:z.impressionDensity,color:heatColor(z.impressionDensity/100)}))} max={100}/>
+            </Panel>
+            <Panel className="p-6 relative" style={{border:'1px dashed #3a4250'}}>
+              <span className="absolute top-4 right-4 mono text-xs px-2 py-1 rounded" style={{color:'#34E5D0',background:'rgba(52,229,208,.12)'}}>BETA · ROADMAP</span>
+              <Micro>OFFLINE → ONLINE ATTRIBUTION</Micro>
+              <div className="font-display mt-2" style={{fontSize:24,fontWeight:600}}>41,200 <span className="text-muted" style={{fontSize:14}}>attributed store visits</span></div>
+              <div className="text-sm text-muted mt-2">Match GPS exposure against partner footfall & site-visit data to close the loop from street to store. Anonymous audience pooling and retargeting land in a later phase.</div>
+              <Btn kind="ghost" className="mt-4" onClick={()=>toast("You're on the attribution beta list",'cyan')}>Request early access</Btn>
+            </Panel>
+          </div>
+          <div className="mono text-xs text-muted mt-6 pt-5" style={{borderTop:'1px solid #262A33'}}>METHODOLOGY · Impression estimation v1.3 (traffic density × road category × time-of-day × dwell) · MRC-aligned viewable definition · Generated 2026-06-24 16:28 WAT · RPT-2026-0624-ALL</div>
+        </div>
+      );
+    }
+    /* ============================================================
+       DRIVER APP (phone)
+    ============================================================ */
+    function DriverMiniMap({height=180}){
+      const route='M40,150 C90,120 110,80 170,75 C230,70 250,110 300,95';
+      const ref=useRef(null); const dotRef=useRef(null);
+      useEffect(()=>{ const p=ref.current,dot=dotRef.current; if(!p) return; const len=p.getTotalLength(); p.style.strokeDasharray=len; p.style.strokeDashoffset=len; p.getBoundingClientRect(); p.style.transition='stroke-dashoffset 1.6s ease'; p.style.strokeDashoffset='0';
+        let raf,t0; const loop=ts=>{ if(!t0)t0=ts; const tt=((ts-t0)/4000)%1; const pt=p.getPointAtLength(tt*len); if(dot){dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);} raf=requestAnimationFrame(loop); }; raf=requestAnimationFrame(loop); return ()=>cancelAnimationFrame(raf); },[]);
+      return (<svg viewBox="0 0 340 200" width="100%" height={height} style={{background:'radial-gradient(circle at 60% 30%,#13161c,#0c0e12)',borderRadius:14}}>
+        {Array.from({length:8}).map((_,i)=><line key={'v'+i} x1={i*45} y1="0" x2={i*45} y2="200" stroke="#15181f"/>)}
+        {Array.from({length:5}).map((_,i)=><line key={'h'+i} x1="0" y1={i*45} x2="340" y2={i*45} stroke="#15181f"/>)}
+        <path d={route} fill="none" stroke="#262A33" strokeWidth="8" strokeLinecap="round"/>
+        <path ref={ref} d={route} fill="none" stroke="#FFA62B" strokeWidth="3.5" strokeLinecap="round" style={{filter:'drop-shadow(0 0 6px #FFA62B88)'}}/>
+        <circle cx="40" cy="150" r="5" fill="#34E5D0"/>
+        <circle ref={dotRef} r="6" fill="#FFA62B" style={{filter:'drop-shadow(0 0 6px #FFA62B)'}}/>
+      </svg>);
+    }
+    const DTABS=[['home','Home','◉'],['campaigns','Campaigns','◎'],['earnings','Earnings','₦'],['trips','Trips','⊳']];
+    function DriverApp(){
+      const d=W.drivers[0]; // Chukwuemeka Okafor
+      const [tab,setTab]=useState('home');
+      const [tracking,setTracking]=useState(true);
+      const camp=W.campaigns.find(c=>c.name===d.activeCampaign);
+      const available=W.campaigns.filter(c=>c.status==='LIVE'&&c.name!==d.activeCampaign).slice(0,3);
+      const [active,setActive]=useState(d.activeCampaign);
+      const payRate={ 'MTN Yello Season':'₦88/km','Coca-Cola Real Magic':'₦95/km','Airtel 5G SmartCONNECT':'₦82/km','Jumia Tech Week':'₦78/km','PalmPay Send & Win':'₦74/km','Indomie Naija Anthem':'₦80/km','Bet9ja Matchday':'₦70/km' };
+      const earn=useCountUp(d.todayEarnings,1000);
+      const dailyBars=[8200,9100,7400,10300,11500,9800,12100,8800,9600,10100,7900,11200,9400,9800].map((v,i)=>({label:'',value:v}));
+      const breakdown=[['Base mileage',5400,'#FFA62B'],['Traffic density',1900,'#34E5D0'],['Target-zone time',1700,'#4ADE80'],['Exposure quality',800,'#F5B84E']];
+      const [range,setRange]=useState('Month');
+      const rangeTotal={Today:d.todayEarnings,Week:64200,Month:d.monthEarnings}[range];
+      const rt=useCountUp(rangeTotal,900,true);
+      const trips=[
+        {from:'Wuse Market',to:'Maitama',km:28,impr:12400,pay:2480,exp:79},
+        {from:'Maitama',to:'Asokoro',km:19,impr:9100,pay:1820,exp:82},
+        {from:'Asokoro',to:'CBD',km:14,impr:6800,pay:1360,exp:74},
+        {from:'CBD',to:'Garki',km:22,impr:8300,pay:1740,exp:71},
+        {from:'Garki',to:'Jabi',km:17,impr:4600,pay:1400,exp:68},
+      ];
+      return (
+        <div className="min-h-screen flex flex-col items-center pt-10 pb-28 relative">
+          <div className="absolute inset-0 opacity-25 pointer-events-none"><CityMap showHeatmap showZones={false} showVehicles showTrips/></div>
+          <Micro className="relative mb-4">DRIVER APP · ANDROID/iOS PREVIEW</Micro>
+          {/* phone */}
+          <div className="relative" style={{width:392,height:812,borderRadius:46,background:'#000',padding:11,boxShadow:'0 0 90px rgba(255,166,43,.12), 0 30px 80px -20px #000'}}>
+            <div className="relative w-full h-full overflow-hidden flex flex-col" style={{borderRadius:36,background:'#0A0B0E'}}>
+              <div className="absolute left-1/2 -translate-x-1/2 z-30" style={{top:10,width:120,height:26,background:'#000',borderRadius:99}}/>
+              {/* status bar */}
+              <div className="flex items-center justify-between px-7 pt-3.5 pb-1 mono text-xs text-txt"><span>9:41</span><span className="flex items-center gap-1">▪▪▪ 5G ▮ 82%</span></div>
+              {/* header */}
+              <div className="flex items-center justify-between px-5 py-3" style={{borderBottom:'1px solid #1d2129'}}>
+                <div className="flex items-center gap-2.5"><Avatar name={d.name} size={34}/><div><Micro style={{fontSize:9}}>GOOD EVENING</Micro><div className="font-display" style={{fontSize:16,fontWeight:600}}>{d.name.split(' ')[0]}</div></div></div>
+                <div className="flex items-center gap-2"><span className="flex items-center gap-1.5 micro px-2 py-1 rounded-md" style={{color:tracking?'#34E5D0':'#8A90A0',background:(tracking?'#34E5D0':'#8A90A0')+'18'}}><span style={{width:5,height:5,borderRadius:99,background:tracking?'#34E5D0':'#8A90A0'}} className={tracking?'pulse-dot':''}/>{tracking?'LIVE':'PAUSED'}</span><span className="text-muted">🔔</span></div>
+              </div>
+              {/* body */}
+              <div className="flex-1 overflow-auto px-4 py-4" style={{paddingBottom:90}}>
+                {tab==='home' && <div className="flex flex-col gap-3.5">
+                  <div className="relative rounded-2xl overflow-hidden" style={{border:'1px solid #262A33'}}>
+                    <DriverMiniMap height={170}/>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                      {tracking?<><div className="relative"><span className="absolute inset-0 m-auto live-ring" style={{width:18,height:18,borderRadius:99,border:'2px solid #34E5D0'}}/><span style={{width:14,height:14,borderRadius:99,background:'#34E5D0',display:'block',boxShadow:'0 0 14px #34E5D0'}} className="pulse-dot"/></div><div className="micro mt-2" style={{color:'#34E5D0'}}>TRACKING ACTIVE</div></>:<div className="micro" style={{color:'#8A90A0'}}>TRACKING PAUSED</div>}
+                    </div>
+                  </div>
+                  <button onClick={()=>{setTracking(t=>!t);toast(tracking?'Tracking paused':'Tracking active','cyan');}} className="w-full py-3 rounded-xl micro" style={{background:tracking?'rgba(255,92,92,.12)':'#4ADE80',color:tracking?'#FF5C5C':'#0A0B0E',border:tracking?'1px solid rgba(255,92,92,.3)':'none'}}>{tracking?'■ STOP TRACKING':'▶ RESUME TRACKING'}</button>
+                  <div className="rounded-2xl p-4" style={{background:'linear-gradient(135deg,#1A1D25,#121419)',border:'1px solid #262A33'}}>
+                    <Micro>TODAY'S EARNINGS</Micro>
+                    <div className="font-display mt-1" style={{fontSize:38,fontWeight:600,color:'#4ADE80'}}>{naira(Math.round(earn))}</div>
+                    <div className="mt-2" style={{height:24}}><Sparkline data={[1200,2400,3600,4900,6100,7300,8200,9800]} w={300} h={24} color="#4ADE80" fill/></div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="rounded-2xl p-4" style={{background:'#121419',border:'1px solid #262A33'}}><Micro>DISTANCE TODAY</Micro><div className="font-display mt-1" style={{fontSize:24,fontWeight:600}}>{d.todayKm}<span className="text-muted" style={{fontSize:13}}> km</span></div></div>
+                    <div className="rounded-2xl p-4" style={{background:'#121419',border:'1px solid #262A33'}}><Micro>IMPRESSIONS</Micro><div className="font-display mt-1" style={{fontSize:24,fontWeight:600}}>{abbrev(d.todayImpressions)}</div></div>
+                  </div>
+                  <div className="rounded-2xl p-4" style={{background:'#121419',border:'1px solid #262A33'}}>
+                    <div className="flex items-center justify-between"><Micro>ACTIVE CAMPAIGN</Micro><Chip label="ACTIVE"/></div>
+                    <div className="flex items-center gap-3 mt-2"><div className="rounded-lg overflow-hidden" style={{background:'#1A1D25',padding:4}}><VehicleArt type="SUV" wrap="#FFA62B" label="MTN" w={80}/></div>
+                      <div><div className="text-sm text-txt font-medium">{active}</div><div className="mono text-muted" style={{fontSize:11}}>{payRate[active]||'₦85/km'} · {camp?.exposureScore}/100 exposure</div></div></div>
+                  </div>
+                </div>}
+                {tab==='campaigns' && <div className="flex flex-col gap-3">
+                  <div className="rounded-2xl p-4" style={{background:'linear-gradient(135deg,rgba(255,166,43,.12),#121419)',border:'1px solid rgba(255,166,43,.3)'}}>
+                    <div className="flex items-center justify-between"><Micro style={{color:'#FFA62B'}}>NOW CARRYING</Micro><Chip label="ACTIVE"/></div>
+                    <div className="text-txt font-medium mt-2">{active}</div><div className="mono text-muted mt-0.5" style={{fontSize:11}}>{payRate[active]||'₦85/km'} · Maitama · Wuse · Asokoro</div>
+                    <button onClick={()=>toast('Manage your active wrap at the hub')} className="w-full mt-3 py-2 rounded-lg micro text-muted" style={{border:'1px solid #262A33'}}>DEACTIVATE</button>
+                  </div>
+                  <Micro className="mt-1">AVAILABLE TO ACTIVATE</Micro>
+                  {available.map(c=>(<div key={c.id} className="rounded-2xl p-4" style={{background:'#121419',border:'1px solid #262A33'}}>
+                    <div className="flex items-center justify-between"><div className="text-sm text-txt font-medium">{c.name}</div><span className="mono text-green text-sm">{payRate[c.name]||'₦80/km'}</span></div>
+                    <div className="mono text-muted mt-1" style={{fontSize:11}}>{c.advertiser} · {c.creativeType} · {c.exposureScore}/100</div>
+                    <button onClick={()=>{setActive(c.name);setTab('home');toast('Activated '+c.name,'cyan');}} className="w-full mt-3 py-2.5 rounded-lg micro text-ink" style={{background:'linear-gradient(135deg,#FFC069,#FFA62B)'}}>ACTIVATE · +{payRate[c.name]||'₦80/km'}</button>
+                  </div>))}
+                </div>}
+                {tab==='earnings' && <div className="flex flex-col gap-3.5">
+                  <div className="flex rounded-xl overflow-hidden" style={{border:'1px solid #262A33'}}>{['Today','Week','Month'].map(r=>(<button key={r} onClick={()=>setRange(r)} className={cx('flex-1 micro py-2.5',range===r?'text-ink':'text-muted')} style={{background:range===r?'#FFA62B':'transparent'}}>{r}</button>))}</div>
+                  <div className="rounded-2xl p-4 text-center" style={{background:'linear-gradient(135deg,#1A1D25,#121419)',border:'1px solid #262A33'}}><Micro className="justify-center">{range.toUpperCase()} EARNINGS</Micro><div className="font-display mt-1" style={{fontSize:40,fontWeight:600,color:'#4ADE80'}}>{naira(Math.round(rt))}</div></div>
+                  <div className="rounded-2xl p-4" style={{background:'#121419',border:'1px solid #262A33'}}><Micro className="mb-2">DAILY · LAST 14 DAYS</Micro><BarChart data={dailyBars} height={130} accent="#4ADE80" peakIdx={[13]} fmt={naira}/></div>
+                  <div className="rounded-2xl p-4" style={{background:'#121419',border:'1px solid #262A33'}}><Micro className="mb-3">HOW TODAY'S PAY IS CALCULATED</Micro>
+                    <div className="flex h-3 rounded-full overflow-hidden mb-3">{breakdown.map(([l,v,c])=>(<div key={l} style={{width:(v/9800*100)+'%',background:c}}/>))}</div>
+                    {breakdown.map(([l,v,c])=>(<div key={l} className="flex items-center justify-between py-1.5"><span className="flex items-center gap-2 text-sm text-txt"><span style={{width:8,height:8,borderRadius:99,background:c}}/>{l}</span><span className="mono text-sm text-txt">{naira(v)}</span></div>))}
+                  </div>
+                  <div className="rounded-2xl p-4 flex items-center justify-between" style={{background:'linear-gradient(135deg,rgba(74,222,128,.1),#121419)',border:'1px solid rgba(74,222,128,.25)'}}>
+                    <div><Micro>NEXT PAYOUT · FRI</Micro><div className="font-display mt-0.5" style={{fontSize:20,fontWeight:600}}>{naira(46300)}</div></div>
+                    <button onClick={()=>toast('✔ Sent '+naira(46300),'cyan')} className="px-4 py-2.5 rounded-lg micro text-ink" style={{background:'#4ADE80'}}>CASH OUT</button>
+                  </div>
+                </div>}
+                {tab==='trips' && <div className="flex flex-col gap-3">
+                  <div className="grid grid-cols-3 gap-2">{[['TRIPS',trips.length],['KM',d.todayKm],['IMPR',abbrev(d.todayImpressions)]].map(([l,v])=>(<div key={l} className="rounded-xl p-3 text-center" style={{background:'#121419',border:'1px solid #262A33'}}><Micro className="justify-center">{l}</Micro><div className="font-display mt-1" style={{fontSize:18,fontWeight:600}}>{v}</div></div>))}</div>
+                  {trips.map((t,i)=>(<div key={i} className="rounded-2xl p-3.5 flex items-center gap-3" style={{background:'#121419',border:'1px solid #262A33'}}>
+                    <svg viewBox="0 0 60 40" width="56" height="38" style={{flexShrink:0}}><path d={`M6,${30-i*2} Q30,${5+i*3} 54,${24-i}`} fill="none" stroke="#FFA62B" strokeWidth="2.5" strokeLinecap="round"/><circle cx="6" cy={30-i*2} r="3" fill="#34E5D0"/><circle cx="54" cy={24-i} r="3" fill="#FFA62B"/></svg>
+                    <div className="flex-1"><div className="text-sm text-txt">{t.from} → {t.to}</div><div className="mono text-muted" style={{fontSize:10.5}}>{t.km}km · {grp(t.impr)} impr · exp {t.exp}</div></div>
+                    <div className="mono text-green text-sm">{naira(t.pay)}</div>
+                  </div>))}
+                </div>}
+              </div>
+              {/* tab bar */}
+              <div className="absolute bottom-0 left-0 right-0 flex items-center justify-around px-2 pt-2 pb-6" style={{background:'rgba(18,20,25,.94)',borderTop:'1px solid #262A33',backdropFilter:'blur(10px)'}}>
+                {DTABS.map(([k,l,ic])=>(<button key={k} onClick={()=>setTab(k)} className="flex flex-col items-center gap-1 px-3 py-1" style={{color:tab===k?'#FFA62B':'#8A90A0'}}>
+                  {tab===k&&<span style={{position:'absolute',top:0,width:24,height:3,borderRadius:9,background:'#FFA62B'}}/>}
+                  <span style={{fontSize:18}}>{ic}</span><span className="micro" style={{fontSize:8}}>{l}</span>
+                </button>))}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    /* ============================================================
+       ADMIN — Fleet & Fraud
+    ============================================================ */
+    function AnomalySketch({type, w=130, h=64, color}){
+      const c=color||'#FF5C5C';
+      let path;
+      if(type==='route looping') path='M20,40 q20,-26 40,0 q-20,26 -40,0 M30,40 q22,-30 46,2 q-22,30 -46,-2 M44,40 q24,-32 52,2';
+      else if(type==='GPS spoof') path='M12,48 L40,44 L42,44 M88,18 L116,14';
+      else if(type==='impossible speed') path='M12,56 L30,52 L48,30 L70,12 L120,8';
+      else if(type==='fake movement') path='M12,32 L118,32';
+      else path='M12,40 Q65,10 118,40';
+      return (<svg viewBox={`0 0 ${130} ${64}`} width={w} height={h} style={{background:'#0E1014',borderRadius:8,border:'1px solid #1d2129'}}>
+        {Array.from({length:6}).map((_,i)=><line key={i} x1={i*26} y1="0" x2={i*26} y2="64" stroke="#16191f"/>)}
+        {type==='GPS spoof' && <line x1="42" y1="44" x2="88" y2="18" stroke={c} strokeWidth="1.5" strokeDasharray="3 4" opacity=".7"/>}
+        {type==='fake movement' && Array.from({length:12}).map((_,i)=><circle key={i} cx={12+i*9.6} cy="32" r="1.6" fill={c}/>)}
+        <path d={path} fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{filter:`drop-shadow(0 0 4px ${c}66)`}}/>
+        {(type==='GPS spoof'||type==='impossible speed') && <><circle cx={type==='GPS spoof'?42:12} cy={type==='GPS spoof'?44:56} r="3" fill="#34E5D0"/><circle cx={type==='GPS spoof'?88:120} cy={type==='GPS spoof'?18:8} r="3" fill={c}/></>}
+      </svg>);
+    }
+    const ADMIN_NAV=[['OVERVIEW','◫'],['ADVERTISERS','◈'],['CAMPAIGNS','◎'],['FLEET','⊟'],['FRAUD','⚠'],['PAYOUTS','₦'],['MAP','⊕']];
+    function AdminApp(){
+      const [cases,setCases]=useState([{id:'FRD-3025',driver:'Kelvin Nwachukwu (DRV-1169)',type:'fake movement',severity:'med',status:'open',detail:'Synthetic GPS: near-constant 38 km/h with near-zero variance for 38min on Funso Williams Ave — inconsistent with live traffic.',flaggedAt:'2026-06-24 09:15'}, ...W.fraudCases]);
+      const [ledger,setLedger]=useState(W.payoutLedger);
+      const [fleet,setFleet]=useState(W.drivers);
+      const [fraudFilter,setFraudFilter]=useState('All');
+      const now=useNow();
+      const pendingCount=fleet.filter(d=>d.verification==='pending').length;
+      const openFraud=cases.filter(c=>c.status==='open'||c.status==='reviewing').length;
+      const due=ledger.filter(p=>p.status!=='paid').reduce((s,p)=>s+p.amount,0);
+      const onlineV=useCountUp(W.networkStats.activeVehicles,950);
+      const byType={}; cases.forEach(c=>byType[c.type]=(byType[c.type]||0)+1);
+      const donutSeg=Object.entries(byType).map(([t,v],i)=>({label:t,value:v,color:['#FF5C5C','#F5B84E','#34E5D0','#8A90A0'][i],centerTop:v,centerBot:t.split(' ')[0].toUpperCase()}));
+      const verify=d=>{ setFleet(f=>f.map(x=>x.id===d.id?{...x,verification:'verified'}:x)); toast('Verified KYC for '+d.name); };
+      const suspend=d=>{ setFleet(f=>f.map(x=>x.id===d.id?{...x,status:'offline',verification:x.verification}:x)); toast('Suspended '+d.name,'alert'); };
+      const clearCase=id=>{ setCases(cs=>cs.map(c=>c.id===id?{...c,status:'cleared'}:c)); toast(id+' cleared — false positive','cyan'); };
+      const confirmFraud=c=>{ setCases(cs=>cs.map(x=>x.id===c.id?{...x,status:'cleared'}:x)); toast('Confirmed fraud · driver suspended','alert'); };
+      const approve=p=>{ setLedger(l=>l.map(x=>x===p?{...x,status:'paid'}:x)); toast(naira(p.amount)+' approved to '+p.driver); };
+      const processAll=()=>{ setLedger(l=>l.map(x=>x.status!=='paid'?{...x,status:'paid'}:x)); toast(naira(due)+' payout run submitted'); };
+      const fc=cases.filter(c=>fraudFilter==='All'||c.status===fraudFilter.toLowerCase());
+      return (
+        <div className="min-h-screen">
+          {/* top bar */}
+          <div className="sticky top-0 z-30 flex items-center justify-between px-6" style={{height:60,background:'#0A0B0E',borderBottom:'1px solid #262A33'}}>
+            <div className="flex items-center gap-3"><span className="font-display" style={{fontSize:19,fontWeight:600}}>Vantage<span style={{color:'#FFA62B'}}>.</span></span><span className="text-muted">/</span><Micro>ADMIN · FLEET &amp; FRAUD</Micro></div>
+            <div className="flex items-center gap-3">
+              <input placeholder="Search driver, plate, case ID…" className="mono text-xs rounded-lg px-3 py-2 w-56 hidden md:block" style={{background:'#1A1D25',border:'1px solid #262A33',color:'#EAEDF2'}}/>
+              <span className="mono text-xs text-muted tnum hidden lg:block">LAGOS {now.toLocaleTimeString('en-GB')} WAT</span>
+              <span className="relative text-muted">🔔<span className="absolute -top-1 -right-1 mono" style={{fontSize:8,background:'#FF5C5C',color:'#fff',borderRadius:99,padding:'1px 4px'}}>5</span></span>
+              <Avatar name="OJ Solutions" accent="#34E5D0"/>
+            </div>
+          </div>
+          <div className="max-w-[1320px] mx-auto px-4 sm:px-6 pb-20">
+            <div className="flex items-end justify-between mt-6 flex-wrap gap-3">
+              <div><h1 className="font-display" style={{fontSize:28,fontWeight:600}}>Fleet &amp; Fraud Operations</h1><Micro className="mt-1">LIVE OPERABILITY &amp; TRUST CONTROL · {grp(W.networkStats.activeVehicles)} VEHICLES ONLINE ACROSS 4 CITIES</Micro></div>
+              <Btn kind="ghost" onClick={()=>toast('Exporting ops report…','cyan')}>Export Ops Report</Btn>
+            </div>
+            {/* KPI strip */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-5">
+              <Panel className="p-4"><Micro>VEHICLES ONLINE</Micro><div className="font-display mt-1.5" style={{fontSize:26,fontWeight:600}}>{grp(Math.round(onlineV))}</div><div className="mono text-muted" style={{fontSize:10}}>of {grp(W.networkStats.drivers)} enrolled</div></Panel>
+              <Panel className="p-4"><Micro>PENDING VERIFICATIONS</Micro><div className="font-display mt-1.5" style={{fontSize:26,fontWeight:600,color:'#F5B84E'}}>{pendingCount}</div><div className="mono text-muted" style={{fontSize:10}}>awaiting KYC</div></Panel>
+              <Panel className="p-4" style={{borderColor:'rgba(255,92,92,.25)'}}><Micro style={{color:'#FF5C5C'}}>OPEN FRAUD FLAGS</Micro><div className="font-display mt-1.5" style={{fontSize:26,fontWeight:600,color:'#FF5C5C'}}>{openFraud}</div><div className="mono text-muted" style={{fontSize:10}}>▼ 28.6% vs last week</div></Panel>
+              <Panel className="p-4"><Micro>PAYOUTS DUE</Micro><div className="font-display mt-1.5" style={{fontSize:26,fontWeight:600,color:'#4ADE80'}}>{naira(due)}</div><div className="mono text-muted" style={{fontSize:10}}>{ledger.filter(p=>p.status!=='paid').length} drivers</div></Panel>
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mt-6">
+              {/* left: fleet + payouts */}
+              <div className="lg:col-span-3 flex flex-col gap-6">
+                <Panel className="overflow-hidden">
+                  <div className="flex items-center justify-between px-5 py-3.5" style={{borderBottom:'1px solid #262A33'}}><div className="flex items-center gap-2"><span className="font-display" style={{fontSize:16,fontWeight:600}}>Fleet Roster</span><span className="mono text-xs px-2 py-0.5 rounded text-muted" style={{background:'#1A1D25'}}>{fleet.length} DRIVERS</span></div></div>
+                  <div className="overflow-x-auto"><div className="min-w-[620px]">
+                  <div className="grid grid-cols-12 gap-2 px-5 py-2.5 micro" style={{borderBottom:'1px solid #1d2129'}}><div className="col-span-4">DRIVER</div><div className="col-span-2">VEHICLE</div><div className="col-span-1">STATUS</div><div className="col-span-2 text-right">IMPR.</div><div className="col-span-3 text-right">ACTIONS</div></div>
+                  <div style={{maxHeight:420,overflow:'auto'}}>
+                    {fleet.map(d=>(<div key={d.id} className="grid grid-cols-12 gap-2 items-center px-5 py-3 hover:bg-[#1A1D25] transition" style={{borderBottom:'1px solid #16191f'}}>
+                      <div className="col-span-4 flex items-center gap-2"><Avatar name={d.name} size={28}/><div><div className="text-sm text-txt">{d.name}</div><div className="mono text-muted" style={{fontSize:10}}>{d.id} · {d.city}</div></div></div>
+                      <div className="col-span-2"><div className="mono text-xs text-txt">{d.vehicleType}</div><div className="mono text-muted" style={{fontSize:10}}>{d.plate}</div></div>
+                      <div className="col-span-1"><Chip label={d.status}/></div>
+                      <div className="col-span-2 text-right"><div className="mono text-sm text-txt">{abbrev(d.todayImpressions)}</div>{d.verification==='verified'?<span className="mono" style={{fontSize:9,color:'#4ADE80'}}>✓ VERIFIED</span>:<span className="mono" style={{fontSize:9,color:'#F5B84E'}}>⧗ PENDING</span>}</div>
+                      <div className="col-span-3 flex justify-end gap-1.5">{d.verification==='pending'&&<button onClick={()=>verify(d)} className="micro px-2 py-1.5 rounded-md text-ink" style={{background:'#FFA62B'}}>VERIFY</button>}<button onClick={()=>suspend(d)} className="micro px-2 py-1.5 rounded-md text-coral" style={{background:'rgba(255,92,92,.1)',border:'1px solid rgba(255,92,92,.25)'}}>SUSPEND</button></div>
+                    </div>))}
+                  </div>
+                  </div></div>
+                </Panel>
+                <Panel className="overflow-hidden">
+                  <div className="flex items-center justify-between px-5 py-3.5" style={{borderBottom:'1px solid #262A33'}}><div><span className="font-display" style={{fontSize:16,fontWeight:600}}>Recent Payouts</span><span className="mono text-muted ml-2" style={{fontSize:10}}>{nairaAbbrev(W.networkStats.driverPayoutsMTDRaw)} MTD</span></div><Btn kind="amber" onClick={processAll} className="!px-3 !py-1.5 !text-xs">Process payouts · {naira(due)}</Btn></div>
+                  <div className="overflow-x-auto"><div className="min-w-[600px]">
+                  {ledger.map((p,i)=>(<div key={i} className="grid grid-cols-12 gap-2 items-center px-5 py-3 hover:bg-[#1A1D25] transition" style={{borderBottom:'1px solid #16191f'}}>
+                    <div className="col-span-3"><div className="text-sm text-txt">{p.driver}</div><div className="mono text-muted" style={{fontSize:10}}>{p.date}</div></div>
+                    <div className="col-span-4 mono text-xs text-muted truncate">{p.campaign}</div>
+                    <div className="col-span-2 text-right mono text-xs text-muted">{p.km}km · {abbrev(p.impressions)}</div>
+                    <div className="col-span-2 text-right mono text-sm text-txt">{naira(p.amount)}</div>
+                    <div className="col-span-1 flex justify-end">{p.status==='paid'?<Chip label="paid"/>:<button onClick={()=>approve(p)} className="micro px-2 py-1 rounded-md text-ink" style={{background:'#4ADE80'}}>PAY</button>}</div>
+                  </div>))}
+                  </div></div>
+                </Panel>
+              </div>
+              {/* right: fraud */}
+              <div className="lg:col-span-2 flex flex-col gap-6">
+                <Panel className="p-5">
+                  <Micro className="mb-3">ANOMALIES BY TYPE</Micro>
+                  <div className="flex items-center gap-4"><Donut segments={donutSeg} size={130} thickness={18} centerTop={cases.length} centerBot={'CASES · '+cases.filter(c=>c.severity==='high').length+' HIGH'}/>
+                    <div className="flex-1 flex flex-col gap-2">{donutSeg.map(s=>(<div key={s.label} className="flex items-center justify-between text-xs"><span className="flex items-center gap-2 text-muted"><span style={{width:8,height:8,borderRadius:99,background:s.color}}/>{s.label}</span><span className="mono text-txt">{s.value}</span></div>))}</div>
+                  </div>
+                </Panel>
+                <Panel className="p-5">
+                  <div className="flex items-center justify-between mb-3"><span className="font-display" style={{fontSize:16,fontWeight:600}}>Anomaly Queue</span>
+                    <div className="flex gap-1">{['All','Open','Reviewing','Cleared'].map(f=>(<button key={f} onClick={()=>setFraudFilter(f)} className={cx('micro px-2 py-1 rounded',fraudFilter===f?'text-ink':'text-muted')} style={{background:fraudFilter===f?'#FFA62B':'#1A1D25',fontSize:8.5}}>{f}</button>))}</div>
+                  </div>
+                  <div className="flex flex-col gap-3" style={{maxHeight:520,overflow:'auto'}}>
+                    {fc.map(c=>(<div key={c.id} className="rounded-xl p-3.5" style={{background:'#1A1D25',border:'1px solid '+(c.status==='cleared'?'#262A33':c.severity==='high'?'rgba(255,92,92,.3)':'#262A33'),opacity:c.status==='cleared'?.6:1}}>
+                      <div className="flex items-center justify-between"><div className="flex items-center gap-2"><span className="mono text-xs text-txt">{c.id}</span><Chip label={c.severity} kind={c.severity}/></div><Chip label={c.status}/></div>
+                      <div className="text-sm text-txt mt-2">{c.type} · <span className="text-muted">{c.driver}</span></div>
+                      <div className="flex gap-3 mt-2.5"><AnomalySketch type={c.type} color={c.severity==='high'?'#FF5C5C':c.severity==='med'?'#F5B84E':'#8A90A0'}/>
+                        <div className="text-xs text-muted leading-snug flex-1">{c.detail}</div></div>
+                      <div className="mono text-muted mt-2" style={{fontSize:10}}>{c.flaggedAt}</div>
+                      {c.status!=='cleared' && <div className="flex gap-2 mt-3"><button onClick={()=>clearCase(c.id)} className="flex-1 micro py-1.5 rounded-md text-green" style={{background:'rgba(74,222,128,.1)',border:'1px solid rgba(74,222,128,.25)'}}>CLEAR</button><button onClick={()=>confirmFraud(c)} className="flex-1 micro py-1.5 rounded-md text-coral" style={{background:'rgba(255,92,92,.1)',border:'1px solid rgba(255,92,92,.25)'}}>CONFIRM FRAUD</button></div>}
+                    </div>))}
+                  </div>
+                </Panel>
+              </div>
+            </div>
+            <div className="flex items-center justify-between mono text-xs text-muted mt-8 pt-5" style={{borderTop:'1px solid #262A33'}}><span>NETWORK UPTIME 99.7% · FLEET UTILIZATION 82%</span><span className="flex items-center gap-2"><span style={{width:6,height:6,borderRadius:99,background:'#34E5D0'}} className="pulse-dot"/>ANOMALY ENGINE · ACTIVE</span><span>Vantage Ops · v2.4</span></div>
+          </div>
+        </div>
+      );
+    }
+    const DEMO_DEST=[
+      ['advertiser','overview',null],['advertiser','overview',null],['advertiser','map',null],
+      ['advertiser','campaign','CMP-7741'],['advertiser','analytics',null],['driver','driver',null],
+      ['admin','admin',null],['admin','admin',null],['advertiser','map',null],['advertiser','overview',null],
+    ];
+    function GuidedDemo({onClose, goTo}){
+      const steps=NAR.demoScript;
+      const [i,setI]=useState(0);
+      const s=steps[i];
+      useEffect(()=>{ const d=DEMO_DEST[i]; if(d) goTo(d[0],d[1],d[2]); },[i]);
+      return (
+        <div className="fixed z-[90]" style={{right:20,bottom:84,width:'min(400px,92vw)'}}>
+          <div className="rise rounded-2xl overflow-hidden" style={{background:'linear-gradient(180deg,#181b22,#101217)',border:'1px solid #FFA62B55',boxShadow:'0 30px 80px -20px #000, 0 0 0 1px rgba(255,166,43,.15)'}}>
+            <div className="flex items-center justify-between px-4 py-3" style={{borderBottom:'1px solid #262A33',background:'rgba(255,166,43,.06)'}}>
+              <div className="flex items-center gap-2"><span className="micro" style={{color:'#FFA62B'}}>▶ GUIDED PITCH</span><span className="mono text-muted text-xs">{i+1} / {steps.length}</span></div>
+              <button onClick={onClose} className="text-muted hover:text-coral">✕</button>
+            </div>
+            <div className="px-4 py-4">
+              <Micro>{s.screen}</Micro>
+              <div className="text-sm text-txt mt-2 leading-relaxed" style={{maxHeight:200,overflow:'auto'}}>{s.whatToSay}</div>
+              <div className="mt-3 rounded-lg px-3 py-2.5" style={{background:'#1A1D25',border:'1px solid #262A33'}}><Micro style={{color:'#34E5D0'}}>👆 DO</Micro><div className="text-xs text-muted mt-1">{s.whatToClick}</div></div>
+            </div>
+            <div className="flex items-center justify-between px-4 py-3" style={{borderTop:'1px solid #262A33'}}>
+              <button onClick={()=>setI(p=>Math.max(0,p-1))} disabled={i===0} className="micro px-3 py-2 rounded-lg" style={{background:'#1A1D25',border:'1px solid #262A33',opacity:i===0?.4:1,color:'#EAEDF2'}}>‹ Back</button>
+              <div className="flex gap-1">{steps.map((_,k)=>(<span key={k} style={{width:k===i?16:6,height:6,borderRadius:9,background:k===i?'#FFA62B':'#2a2f3a',transition:'all .2s'}}/>))}</div>
+              {i<steps.length-1 ? <Btn kind="amber" onClick={()=>setI(p=>p+1)} className="!px-4 !py-2 !text-xs">Next ›</Btn>
+                               : <Btn kind="amber" onClick={onClose} className="!px-4 !py-2 !text-xs">Finish ✓</Btn>}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    /* ============================================================
+       ROLE SWITCHER + ROOT
+    ============================================================ */
+    function RoleSwitcher({role, setRole}){
+      const roles=[['advertiser','Advertiser'],['driver','Driver'],['admin','Admin']];
+      return (
+        <div className="fixed left-1/2 -translate-x-1/2 z-[60]" style={{bottom:18}}>
+          <div className="flex rounded-full p-1 shadow-float" style={{background:'rgba(18,20,25,.92)',border:'1px solid #262A33',backdropFilter:'blur(10px)'}}>
+            {roles.map(([k,l])=>(<button key={k} onClick={()=>setRole(k)} className={cx('micro px-4 py-2 rounded-full transition',role===k?'text-ink':'text-muted')} style={{background:role===k?'#FFA62B':'transparent'}}>{l}</button>))}
+          </div>
+        </div>
+      );
+    }
+
+    function App(){
+      const [authed,setAuthed]=useState(false);
+      const [role,setRole]=useState('advertiser');
+      const [route,setRoute]=useState('overview');
+      const [params,setParams]=useState(null);
+      const [wizard,setWizard]=useState(false);
+      const [guided,setGuided]=useState(false);
+      const onNav=(r,p=null)=>{ if(r==='fraud'||r==='fleet'||r==='payouts'){ setRole('admin'); setRoute('admin'); setParams(null); } else { setRoute(r); setParams(p); } window.scrollTo(0,0); };
+      const goTo=(r,rt,p=null)=>{ setRole(r); setRoute(rt); setParams(p); window.scrollTo(0,0); };
+      const enter=r=>{ setRole(r); setAuthed(true); setRoute(r==='advertiser'?'overview':r); };
+      useEffect(()=>{ const b=document.getElementById('boot'); if(b){ b.style.opacity='0'; setTimeout(()=>b.remove(),500);} },[]);
+      if(!authed) return <><LoginSplash onEnter={enter} onDemo={()=>{setAuthed(true);setGuided(true);}}/><ToastHost/></>;
+      return (
+        <>
+          {role==='advertiser' && <AdvertiserShell route={route} params={params} onNav={onNav} onOpenWizard={()=>setWizard(true)}/>}
+          {role==='driver' && <DriverApp/>}
+          {role==='admin' && <AdminApp/>}
+          {wizard && <CreateWizard onClose={()=>setWizard(false)}/>}
+          {guided && <GuidedDemo onClose={()=>setGuided(false)} goTo={goTo}/>}
+          {!guided && <button onClick={()=>setGuided(true)} className="fixed z-[60] flex items-center gap-2 micro px-3 py-2.5 rounded-full shadow-float bottom-[72px] sm:bottom-[18px]" style={{left:18,background:'rgba(18,20,25,.92)',border:'1px solid #FFA62B55',color:'#FFA62B',backdropFilter:'blur(10px)'}}>▶<span className="hidden sm:inline"> GUIDED PITCH</span></button>}
+          <RoleSwitcher role={role} setRole={r=>{ setRole(r); if(r==='advertiser') setRoute('overview'); }}/>
+          <ToastHost/>
+        </>
+      );
+    }
+    /* ============================================================
+       CREATE CAMPAIGN WIZARD
+    ============================================================ */
+    const WIZ_STEPS=['Brief','Creative','Target zones','Budget','Targeting','Review'];
+    const FORMATS=[['full wrap',1.15,'SUV'],['door panel',0.9,'Sedan'],['rear screen',1.0,'Sedan'],['roof topper',1.05,'Crossover']];
+    const OBJECTIVES=[['Awareness','Maximize total impressions','▦'],['Reach','Maximize unique people','◍'],['Zone domination','Saturate target areas','◉']];
+    function CreateWizard({onClose}){
+      const [step,setStep]=useState(0);
+      const [name,setName]=useState('');
+      const [adv,setAdv]=useState('');
+      const [obj,setObj]=useState('Awareness');
+      const [fmt,setFmt]=useState('full wrap');
+      const [zones,setZones]=useState({'Maitama':'target','Central Business District':'target','Wuse Market':'bonus','Airport Road':'exclusion'});
+      const [budget,setBudget]=useState(20000000);
+      const [cpm,setCpm]=useState(700);
+      const [days,setDays]=useState(45);
+      const [vtypes,setVtypes]=useState(['Sedan','SUV','Hatchback']);
+      const [minRating,setMinRating]=useState(4.2);
+      const [launched,setLaunched]=useState(false);
+      const fmtMult=FORMATS.find(f=>f[0]===fmt)[1];
+      const estImpr=Math.round((budget/cpm)*1000*fmtMult);
+      const estReach=Math.round(estImpr*0.0958);
+      const estVeh=Math.max(1,Math.round(estImpr/(31100*days)));
+      const effCpm=Math.round(budget/estImpr*1000);
+      const matched=W.drivers.filter(d=>vtypes.includes(d.vehicleType)&&d.rating>=minRating&&d.verification==='verified');
+      const confidence=Math.min(100,Math.round((matched.length/Math.max(1,estVeh/120))*40 + (cpm>=560?40:20) + 20));
+      const cycleZone=z=>setZones(p=>{ const order=[undefined,'target','bonus','exclusion']; const cur=p[z]; const next=order[(order.indexOf(cur)+1)%4]; const c={...p}; if(next)c[z]=next; else delete c[z]; return c; });
+      const canNext = step!==0 || (name && adv);
+      const eImpr=useCountUp(estImpr,500,true), eVeh=useCountUp(estVeh,500,true), eReach=useCountUp(estReach,500,true);
+      const tile=(l,v,sub)=>(<div className="rounded-xl p-3" style={{background:'#1A1D25',border:'1px solid #262A33'}}><Micro>{l}</Micro><div className="font-display mt-1 tnum" style={{fontSize:20,fontWeight:600}}>{v}</div>{sub&&<div className="mono text-muted" style={{fontSize:10}}>{sub}</div>}</div>);
+      return (
+        <div onClick={onClose} className="fixed inset-0 z-[80] flex items-center justify-center p-4" style={{background:'rgba(10,11,14,.6)',backdropFilter:'blur(8px)'}}>
+          <div onClick={e=>e.stopPropagation()} className="rise flex flex-col overflow-hidden" style={{width:'min(1240px,96vw)',height:'min(92vh,840px)',borderRadius:24,background:'linear-gradient(180deg,#15171d,#101217)',border:'1px solid #262A33',boxShadow:'0 40px 100px -30px #000'}}>
+            {/* top bar */}
+            <div className="flex items-center justify-between px-6" style={{height:60,borderBottom:'1px solid #262A33'}}>
+              <div className="flex items-center gap-3"><span className="font-display" style={{fontSize:18,fontWeight:600}}>Vantage<span style={{color:'#FFA62B'}}>.</span></span><Micro>CREATE CAMPAIGN</Micro><span className="mono text-muted text-xs">DRAFT · CMP-7811</span></div>
+              <div className="flex items-center gap-3"><span className="flex items-center gap-1.5 micro" style={{color:'#34E5D0'}}><span style={{width:5,height:5,borderRadius:99,background:'#34E5D0'}}/>AUTOSAVED</span><button onClick={onClose} className="text-muted hover:text-coral text-lg">✕</button></div>
+            </div>
+            {launched ? (
+              <div className="flex-1 flex flex-col items-center justify-center text-center px-6">
+                <div className="font-display" style={{fontSize:60}}>✓</div>
+                <h2 className="font-display mt-3" style={{fontSize:30,fontWeight:600}}>{name||'CMP-7811'} is launching</h2>
+                <div className="text-muted mt-2">Matching {estVeh} vehicles across {Object.values(zones).filter(t=>t!=='exclusion').length} target/bonus zones · est. {abbrev(estImpr)} impressions over {days} days.</div>
+                <div className="flex gap-3 mt-7"><Btn kind="amber" onClick={onClose}>View campaign</Btn><Btn kind="ghost" onClick={()=>{setLaunched(false);setStep(0);setName('');setAdv('');}}>Create another</Btn></div>
+              </div>
+            ) : (
+            <div className="flex-1 flex min-h-0">
+              {/* stepper */}
+              <div className="shrink-0 p-5 hidden md:flex flex-col" style={{width:230,borderRight:'1px solid #262A33',background:'#0e1014'}}>
+                {WIZ_STEPS.map((s,i)=>(<button key={s} onClick={()=>i<=step&&setStep(i)} className="flex items-center gap-3 py-3 text-left" style={{cursor:i<=step?'pointer':'default',opacity:i<=step?1:.5}}>
+                  <span className="flex items-center justify-center rounded-full shrink-0 mono" style={{width:26,height:26,fontSize:11,background:i<step?'#FFA62B':i===step?'rgba(255,166,43,.15)':'#1A1D25',color:i<step?'#0A0B0E':i===step?'#FFA62B':'#8A90A0',border:i===step?'1px solid #FFA62B':'1px solid #262A33'}}>{i<step?'✓':i+1}</span>
+                  <span className="text-sm" style={{color:i===step?'#EAEDF2':i<step?'#C7CDD8':'#6a7080'}}>{s}</span>
+                </button>))}
+                <div className="mt-auto"><Micro>STEP {step+1} / 6 · {Math.round((step+1)/6*100)}%</Micro><div className="h-1 rounded-full mt-2" style={{background:'#1d2129'}}><div style={{width:((step+1)/6*100)+'%',height:'100%',borderRadius:9,background:'#FFA62B',transition:'width .3s'}}/></div></div>
+              </div>
+              {/* canvas */}
+              <div className="flex-1 overflow-auto p-7 min-w-0">
+                <Micro>STEP {String(step+1).padStart(2,'0')} / 06</Micro>
+                <h2 className="font-display mt-1 mb-5" style={{fontSize:24,fontWeight:600}}>{['Campaign brief','Choose your creative','Target zones & geofences','Budget & schedule','Driver targeting','Review & launch'][step]}</h2>
+                {step===0 && <div className="flex flex-col gap-5 max-w-xl">
+                  <div><Micro className="mb-2">CAMPAIGN NAME</Micro><input value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. MTN Festive Surge" className="w-full mono rounded-xl px-4 py-3" style={{background:'#1A1D25',border:'1px solid #262A33',color:'#EAEDF2'}}/></div>
+                  <div><Micro className="mb-2">ADVERTISER</Micro><select value={adv} onChange={e=>setAdv(e.target.value)} className="w-full rounded-xl px-4 py-3" style={{background:'#1A1D25',border:'1px solid #262A33',color:adv?'#EAEDF2':'#8A90A0'}}><option value="">Select advertiser…</option>{W.advertisers.map(a=><option key={a.name} value={a.name}>{a.name} · {a.sector}</option>)}</select></div>
+                  <div><Micro className="mb-2">OBJECTIVE</Micro><div className="grid grid-cols-3 gap-3">{OBJECTIVES.map(([o,desc,ic])=>(<button key={o} onClick={()=>setObj(o)} className="rounded-xl p-4 text-left" style={{background:'#1A1D25',border:'1px solid '+(obj===o?'#FFA62B':'#262A33')}}><div style={{fontSize:22}}>{ic}</div><div className="text-sm text-txt mt-2 font-medium">{o}</div><div className="text-muted mt-0.5" style={{fontSize:11}}>{desc}</div></button>))}</div></div>
+                </div>}
+                {step===1 && <div className="flex flex-col gap-5">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">{FORMATS.map(([f,m,veh])=>(<button key={f} onClick={()=>setFmt(f)} className="rounded-xl p-3 text-left" style={{background:'#1A1D25',border:'1px solid '+(fmt===f?'#FFA62B':'#262A33')}}><div className="flex justify-center"><VehicleArt type={veh} wrap={fmt===f?'#FFA62B':'#3a4250'} w={120}/></div><div className="text-sm text-txt mt-2 capitalize">{f}</div><div className="mono text-muted" style={{fontSize:10}}>CPM ×{m}</div></button>))}</div>
+                  <div className="rounded-xl p-6 flex flex-col items-center" style={{background:'radial-gradient(circle at 50% 40%,#1A1D25,#101217)',border:'1px solid #262A33'}}>
+                    <Micro className="mb-3">LIVE PREVIEW · {fmt.toUpperCase()}</Micro>
+                    <VehicleArt type={FORMATS.find(f=>f[0]===fmt)[2]} wrap="#FFA62B" label={(adv||'BRAND').split(' ')[0].toUpperCase()} w={320}/>
+                  </div>
+                  <div className="rounded-xl p-6 text-center" style={{border:'1px dashed #3a4250'}}><div className="text-muted text-sm">⬆ Drag creative here or <button onClick={()=>toast('Creative uploaded · fits '+fmt,'cyan')} className="text-amber">browse</button> — PNG/MP4 up to 50MB</div></div>
+                </div>}
+                {step===2 && <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                  <div><Micro className="mb-2">PICK ZONES · TAP TO CYCLE TARGET → BONUS → EXCLUDE</Micro>
+                    <div className="flex flex-col gap-1.5" style={{maxHeight:340,overflow:'auto'}}>{W.zones.filter(z=>z.city==='Abuja').map(z=>{ const t=zones[z.name];
+                      return <button key={z.name} onClick={()=>cycleZone(z.name)} className="flex items-center justify-between px-3 py-2.5 rounded-lg text-left" style={{background:'#1A1D25',border:'1px solid '+(t?ZTYPE_COLOR[t]:'#262A33')}}>
+                        <span><span className="text-sm text-txt">{z.name.split(' (')[0]}</span><span className="mono text-muted ml-2" style={{fontSize:10}}>density {z.impressionDensity}</span></span>
+                        {t?<span className="micro px-2 py-1 rounded" style={{color:ZTYPE_COLOR[t],background:ZTYPE_COLOR[t]+'1A',border:'1px solid '+ZTYPE_COLOR[t]+'40',fontSize:9}}>{t.toUpperCase()}</span>:<span className="micro text-muted">+ ADD</span>}
+                      </button>; })}</div></div>
+                  <div className="rounded-xl overflow-hidden" style={{border:'1px solid #262A33',minHeight:300}}><CityMap showHeatmap showZones showVehicles={false} height="100%"/></div>
+                </div>}
+                {step===3 && <div className="flex flex-col gap-5 max-w-xl">
+                  <div><Micro className="mb-2">TOTAL BUDGET (NGN)</Micro><input type="range" min="5000000" max="50000000" step="1000000" value={budget} onChange={e=>setBudget(+e.target.value)} className="w-full" style={{accentColor:'#FFA62B'}}/><div className="font-display mt-1" style={{fontSize:24,fontWeight:600}}>{naira(budget)}</div></div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div><Micro className="mb-2">TARGET CPM (NGN)</Micro><input type="range" min="500" max="900" step="10" value={cpm} onChange={e=>setCpm(+e.target.value)} className="w-full" style={{accentColor:'#FFA62B'}}/><div className="mono mt-1 text-txt">{NAIRA}{cpm}</div></div>
+                    <div><Micro className="mb-2">FLIGHT (DAYS)</Micro><input type="range" min="14" max="90" value={days} onChange={e=>setDays(+e.target.value)} className="w-full" style={{accentColor:'#FFA62B'}}/><div className="mono mt-1 text-txt">{days} days</div></div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-3">{tile('EST. IMPRESSIONS',abbrev(Math.round(eImpr)))}{tile('EST. REACH',abbrev(Math.round(eReach)))}{tile('VEHICLES NEEDED',grp(Math.round(eVeh)))}</div>
+                </div>}
+                {step===4 && <div className="flex flex-col gap-5 max-w-xl">
+                  <div><Micro className="mb-2">VEHICLE TYPES</Micro><div className="flex gap-2 flex-wrap">{['Sedan','SUV','Hatchback','Crossover'].map(t=>(<button key={t} onClick={()=>setVtypes(p=>p.includes(t)?p.filter(x=>x!==t):[...p,t])} className={cx('micro px-3 py-2 rounded-lg',vtypes.includes(t)?'text-cyan':'text-muted')} style={{background:vtypes.includes(t)?'rgba(52,229,208,.12)':'#1A1D25',border:'1px solid '+(vtypes.includes(t)?'#34E5D0':'#262A33')}}>{t}</button>))}</div></div>
+                  <div><Micro className="mb-2">MINIMUM DRIVER RATING · {minRating.toFixed(1)}★</Micro><input type="range" min="3" max="5" step="0.1" value={minRating} onChange={e=>setMinRating(+e.target.value)} className="w-full" style={{accentColor:'#FFA62B'}}/></div>
+                  <div><Micro className="mb-2">{matched.length} ELIGIBLE DRIVERS MATCH</Micro><div className="flex flex-col gap-1.5" style={{maxHeight:220,overflow:'auto'}}>{matched.slice(0,6).map(d=>(<div key={d.id} className="flex items-center gap-2 px-3 py-2 rounded-lg" style={{background:'#1A1D25'}}><Avatar name={d.name} size={24}/><span className="text-sm text-txt flex-1">{d.name}</span><span className="mono text-muted text-xs">{d.vehicleType} · ★{d.rating}</span></div>))}</div></div>
+                </div>}
+                {step===5 && <div className="grid grid-cols-2 gap-4 max-w-2xl">
+                  {[['Brief',`${name||'Untitled'} · ${adv||'—'} · ${obj}`],['Creative',`${fmt} · CPM ×${fmtMult}`],['Targeting',`${Object.entries(zones).map(([z,t])=>z.split(' ')[0]).join(', ')||'—'}`],['Budget',`${naira(budget)} · ${days} days · CPM ${NAIRA}${cpm}`],['Drivers',`${vtypes.join(', ')} · ★${minRating.toFixed(1)}+ · ${matched.length} matched`],['Projection',`${abbrev(estImpr)} impr · ${abbrev(estReach)} reach · ${estVeh} vehicles`]].map(([l,v])=>(
+                    <div key={l} className="rounded-xl p-4" style={{background:'#1A1D25',border:'1px solid #262A33'}}><div className="flex items-center justify-between"><Micro>{l}</Micro><button onClick={()=>setStep(['Brief','Creative','Targeting','Budget','Drivers','Projection'].indexOf(l))} className="micro text-amber">EDIT</button></div><div className="text-sm text-txt mt-2">{v}</div></div>
+                  ))}
+                </div>}
+              </div>
+              {/* live estimate rail */}
+              <div className="shrink-0 p-6 hidden lg:flex flex-col gap-4" style={{width:320,borderLeft:'1px solid #262A33',background:'#0e1014'}}>
+                <div className="flex items-center justify-between"><Micro>LIVE PROJECTION</Micro><span className="flex items-center gap-1.5 micro" style={{color:'#34E5D0'}}><span style={{width:5,height:5,borderRadius:99,background:'#34E5D0'}} className="pulse-dot"/>LIVE</span></div>
+                {tile('EST. IMPRESSIONS',abbrev(Math.round(eImpr)),'over '+days+' days')}
+                {tile('EST. UNIQUE REACH',abbrev(Math.round(eReach)))}
+                {tile('VEHICLES NEEDED',grp(Math.round(eVeh)),vtypes.join(' · '))}
+                {tile('EFFECTIVE CPM',NAIRA+effCpm, effCpm<712?'below network avg':'above avg')}
+                <div className="rounded-xl overflow-hidden" style={{border:'1px solid #262A33',height:120}}><CityMap showHeatmap showZones showVehicles={false} height="100%"/></div>
+                <div className="rounded-xl p-3" style={{background:'#1A1D25',border:'1px solid #262A33'}}><Micro className="mb-1">PLAN CONFIDENCE</Micro><div className="flex items-center gap-2"><div className="flex-1 h-2 rounded-full" style={{background:'#0E1014'}}><div style={{width:confidence+'%',height:'100%',borderRadius:9,background:confidence>=70?'#4ADE80':'#F5B84E'}}/></div><span className="mono text-sm" style={{color:confidence>=70?'#4ADE80':'#F5B84E'}}>{confidence}</span></div></div>
+              </div>
+            </div>
+            )}
+            {/* bottom bar */}
+            {!launched && <div className="flex items-center justify-between px-6" style={{height:72,borderTop:'1px solid #3a4250',background:'#0E1014'}}>
+              <div>{step>0 && <Btn kind="ghost" onClick={()=>setStep(s=>s-1)}>‹ Back</Btn>}</div>
+              {step<5 ? <Btn kind="amber" onClick={()=>{ if(canNext) setStep(s=>s+1); else toast('Add a name & advertiser to continue','alert'); }}>Continue ›</Btn>
+                      : <Btn kind="amber" onClick={()=>{setLaunched(true);toast('Launching '+(name||'campaign')+'…','cyan');}} className="!px-8" style={{background:'linear-gradient(135deg,#FFC069,#FFA62B)'}}>🚀 LAUNCH CAMPAIGN</Btn>}
+            </div>}
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+  <script>
+    (function(){
+      function fail(msg){ var b=document.getElementById('boot'); if(b){ b.innerHTML='<pre style="color:#FF5C5C;font-family:monospace;max-width:720px;padding:24px;white-space:pre-wrap;text-align:left;line-height:1.5">'+String(msg).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</pre>'; } console.error(msg); }
+      try {
+        var src = document.getElementById('app-src').textContent;
+        var code = Babel.transform(src, { presets: [['react', { runtime: 'classic' }]] }).code;
+        (0, eval)(code);
+      } catch (e) { fail('App failed to start:\n\n' + (e && e.stack || e && e.message || e)); }
+    })();
+  </script>
+</body>
+</html>
